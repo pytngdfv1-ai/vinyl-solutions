@@ -134,7 +134,7 @@ class _StageScreenState extends State<StageScreen> {
   /// Tornamesa para discos; casetero para los covers.
   Widget _vis({required bool playing, double progress = 0, int trackIndex = 0}) {
     // Covers y temas sueltos se reproducen en el casetero.
-    if (v.cassette || v.single) {
+    if (v.isTape) {
       final i = trackIndex.clamp(0, math.max(0, v.tracks.length - 1)).toInt();
       final t = v.tracks.isEmpty ? v.title : v.tracks[i];
       return CassetteDeck(
@@ -217,7 +217,7 @@ class _StageScreenState extends State<StageScreen> {
     if (_wasPlaying) p.play();
   }
 
-  bool get _isTape => v.cassette || v.single;
+  bool get _isTape => v.isTape;
 
   /// EJECT: la música se detiene; si el estuche estaba de espaldas gira lento hasta mostrar la
   /// portada; luego se abre, el cassette entra y la tapa se cierra.
@@ -358,7 +358,7 @@ class _StageScreenState extends State<StageScreen> {
               key: ValueKey(_ejecting),
               vinyl: v,
               reverse: _ejecting,
-              targetKey: (v.cassette || v.single) ? _bayKey : _visKey,
+              targetKey: (v.isTape) ? _bayKey : _visKey,
               sourceKey: _coverKey,
               onDone: () {
                 if (!mounted) return;
@@ -657,7 +657,7 @@ class _Info extends StatelessWidget {
 /// Carátula de frente: los cassettes y temas sueltos se ven como en la biblioteca
 /// (portada completa con relleno de color y las etiquetas de artista y tema).
 Widget _front(Vinyl v, {bool caseOpen = false}) {
-  final base = (v.cassette || v.single) ? CassetteCase(vinyl: v, open: caseOpen) : CoverArt(vinyl: v);
+  final base = (v.isTape) ? CassetteCase(vinyl: v, open: caseOpen) : CoverArt(vinyl: v);
   if (!UiSettings.fx) return base;
   // Desgaste procedural sobre la portada (rayas finas y polvo).
   return Stack(
@@ -803,7 +803,7 @@ class _FlipCover extends StatelessWidget {
               ? Transform(
                   alignment: Alignment.center,
                   transform: Matrix4.rotationY(math.pi),
-                  child: (vinyl.cassette || vinyl.single)
+                  child: (vinyl.isTape)
                       ? Center(
                           child: AspectRatio(
                             aspectRatio: 0.63, // contratapa rectangular, como el estuche

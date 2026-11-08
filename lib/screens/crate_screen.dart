@@ -324,7 +324,9 @@ class _CrateScreenState extends State<CrateScreen> {
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: NowPlayingChip(
-                            onOpen: (v) => _open(
+                            onOpen: (v) => openPlaying(
+                              context,
+                              widget.store,
                               widget.store.items.firstWhere((e) => e.id == v.id, orElse: () => v),
                             ),
                           ),

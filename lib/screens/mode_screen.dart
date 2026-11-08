@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../data/cajon.dart';
+import '../data/play_mode.dart';
+import '../data/ui_settings.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
-import '../widgets/cassette_card.dart';
-import '../widgets/cover_art.dart';
-import 'library_actions.dart';
-import 'reel_screen.dart';
+import '../theme.dart';
+import '../widgets/ring_360.dart';
+import 'covers_screen.dart';
+import 'crate_screen.dart';
+import 'home_screen.dart';
 
-enum PlayMode { disc, cassette, reel }
-
-/// Toda la biblioteca vista para un tipo de reproductor:
-/// discos (álbumes y sueltos en disco), cassettes (en cassette) o carrete (todo).
+/// Un reproductor (tocadiscos, deck o cinta abierta): todas las bibliotecas, vistas y
+/// reproducidas en la versión de ese reproductor.
 class ModeScreen extends StatefulWidget {
   const ModeScreen({super.key, required this.store, required this.mode});
   final VinylStore store;
@@ -21,13 +23,33 @@ class ModeScreen extends StatefulWidget {
 }
 
 class _ModeScreenState extends State<ModeScreen> {
-  int _f = 0; // 0 todo, 1 álbumes, 2 sueltos
+  @override
+  void initState() {
+    super.initState();
+    ViewMode.current = widget.mode;
+  }
+
+  @override
+  void dispose() {
+    ViewMode.current = null;
+    super.dispose();
+  }
 
   String get _title => switch (widget.mode) {
         PlayMode.disc => 'Tocadiscos',
         PlayMode.cassette => 'Deck de cassettes',
         PlayMode.reel => 'Cinta abierta',
       };
+
+  void _open(Cajon c) {
+    final page = !UiSettings.libRing.value && (c.kind == CajonKind.covers || c.kind == CajonKind.singles)
+        ? CoversScreen(store: widget.store, cajon: c) as Widget
+        : CrateScreen(store: widget.store, cajon: c, title: c.name);
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)).then((_) {
+      ViewMode.current = widget.mode;
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,88 +58,37 @@ class _ModeScreenState extends State<ModeScreen> {
       body: AnimatedBuilder(
         animation: widget.store,
         builder: (context, _) {
-          final items = widget.store.items.where((v) {
-            if (v.isDivider) return false;
-            if (widget.mode == PlayMode.disc && v.cassette) return false;
-            if (widget.mode == PlayMode.cassette && !v.cassette) return false;
-            if (_f == 1 && v.single) return false;
-            if (_f == 2 && !v.single) return false;
-            return true;
-          }).toList()
-            ..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase()));
-          final cass = widget.mode == PlayMode.cassette;
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 0, label: Text('Todo')),
-                    ButtonSegment(value: 1, label: Text('Álbumes')),
-                    ButtonSegment(value: 2, label: Text('Sueltos')),
-                  ],
-                  selected: {_f},
-                  onSelectionChanged: (s) => setState(() => _f = s.first),
-                ),
+          final all = widget.store.items;
+          final cajones = [
+            for (final c in Cajon.all)
+              if (all.any(c.matches)) c,
+          ];
+          if (cajones.isEmpty) {
+            return const Center(child: Text('Aún no hay bibliotecas', style: TextStyle(color: Colors.white70)));
+          }
+          final lists = <List<Vinyl>>[
+            for (final c in cajones)
+              all.where(c.matches).toList()..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase())),
+          ];
+          return Container(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.1),
+                radius: 1.0,
+                colors: [Color(0xFF1B1B22), Color(0xFF050507)],
               ),
-              Expanded(
-                child: items.isEmpty
-                    ? const Center(child: Text('Nada aquí', style: TextStyle(color: Colors.white60)))
-                    : GridView.builder(
-                        padding: const EdgeInsets.all(12),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: cass ? 0.55 : 0.78,
-                        ),
-                        itemCount: items.length,
-                        itemBuilder: (_, i) => _Tile(
-                          v: items[i],
-                          cassette: cass || (widget.mode == PlayMode.reel && items[i].cassette),
-                          onTap: () {
-                            if (widget.mode == PlayMode.reel) {
-                              Navigator.of(context)
-                                  .push(MaterialPageRoute<void>(builder: (_) => ReelScreen(vinyl: items[i])));
-                            } else {
-                              openStage(context, widget.store, items[i]);
-                            }
-                          },
-                        ),
-                      ),
-              ),
-            ],
+            ),
+            child: Ring360(
+              count: cajones.length,
+              aspect: 0.86,
+              itemBuilder: (_, i) => HomeCard(label: cajones[i].name, covers: lists[i]),
+              onFront: (i) => _open(cajones[i]),
+              caption: (i) => (cajones[i].name, '${lists[i].length} · ${_title.toLowerCase()}'),
+            ),
           );
         },
       ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({required this.v, required this.cassette, required this.onTap});
-  final Vinyl v;
-  final bool cassette;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Expanded(
-            child: cassette
-                ? CassetteCard(vinyl: v)
-                : AspectRatio(
-                    aspectRatio: 1,
-                    child: ClipRRect(borderRadius: BorderRadius.circular(4), child: CoverArt(vinyl: v, radius: 0)),
-                  ),
-          ),
-          const SizedBox(height: 4),
-          Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-        ],
-      ),
+      backgroundColor: AppColors.ink,
     );
   }
 }

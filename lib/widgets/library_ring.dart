@@ -81,7 +81,7 @@ class _LibraryRingState extends State<LibraryRing> {
     }
     if (_ring >= _rings) _ring = _rings - 1;
     final slice = _slice(_ring);
-    final allCassette = slice.every((v) => v.single || v.cassette);
+    final allCassette = slice.every((v) => v.isTape);
     final topPad = MediaQuery.of(context).padding.top + 56;
     return Container(
       decoration: const BoxDecoration(
@@ -111,7 +111,7 @@ class _LibraryRingState extends State<LibraryRing> {
                     aspect: allCassette ? 0.63 : 1.0,
                     itemBuilder: (_, i) {
                       final v = slice[i];
-                      return (v.single || v.cassette)
+                      return (v.isTape)
                           ? Cassette3D(vinyl: v)
                           : ClipRRect(borderRadius: BorderRadius.circular(8), child: CoverArt(vinyl: v, radius: 0));
                     },
