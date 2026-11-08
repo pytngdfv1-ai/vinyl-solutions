@@ -1,3 +1,4 @@
+import 'data/equalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -23,6 +24,7 @@ Future<void> main() async {
   await LibrarySettings.load();
   await ChestNames.load();
   await UiSettings.load();
+  await Eq.load();
   await Discogs.load();
   await BookletLite.load();
   await KoofrAccounts.load();

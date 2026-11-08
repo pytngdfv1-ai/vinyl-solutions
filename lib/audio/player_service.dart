@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 
+import '../data/equalizer.dart';
 import '../data/koofr_settings.dart';
 import '../models/vinyl.dart';
 
@@ -18,7 +19,7 @@ class PlayerService {
   }
   static final PlayerService instance = PlayerService._();
 
-  final AudioPlayer player = AudioPlayer();
+  final AudioPlayer player = AudioPlayer(audioPipeline: Eq.pipeline);
 
   /// Disco cargado en el reproductor (null = nada).
   final ValueNotifier<Vinyl?> nowPlaying = ValueNotifier<Vinyl?>(null);
@@ -65,6 +66,7 @@ class PlayerService {
           await player.setAudioSource(source, initialIndex: index);
           _loadedId = v.id;
           nowPlaying.value = v;
+          unawaited(Eq.apply());
           unawaited(player.play());
           return;
         } catch (e) {
