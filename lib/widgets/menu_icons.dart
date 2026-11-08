@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-enum MenuIconKind { turntable, deck, dj, reel, equalizer, gear, covers }
+enum MenuIconKind { turntable, deck, dj, reel, equalizer, gear, covers, search }
 
 /// Tarjeta del carrusel principal con un icono dibujado en relieve (pseudo 3D).
 class MenuIconCard extends StatelessWidget {
@@ -66,6 +66,8 @@ class _IconPainter extends CustomPainter {
         _gear(c);
       case MenuIconKind.covers:
         _covers(c);
+      case MenuIconKind.search:
+        _search(c);
     }
   }
 
@@ -241,6 +243,20 @@ class _IconPainter extends CustomPainter {
     c.drawCircle(lens, 17, Paint()..color = const Color(0x55BFE6FF));
     c.drawCircle(lens, 17, Paint()..style = PaintingStyle.stroke..strokeWidth = 5..shader = const SweepGradient(colors: [Color(0xFFF0F0F5), Color(0xFF80808A), Color(0xFFF0F0F5)]).createShader(Rect.fromCircle(center: lens, radius: 17)));
     c.drawArc(Rect.fromCircle(center: lens, radius: 11), math.pi * 1.1, 1.0, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..strokeCap = StrokeCap.round..color = Colors.white70);
+  }
+
+  void _search(Canvas c) {
+    _plate(c, const Rect.fromLTWH(10, 10, 56, 70), const Color(0xFFE8E0CC), rad: 4);
+    for (var i = 0; i < 5; i++) {
+      c.drawLine(Offset(18, 24.0 + i * 10), Offset(i.isEven ? 58 : 48, 24.0 + i * 10),
+          Paint()..strokeWidth = 3..strokeCap = StrokeCap.round..color = const Color(0xFF5A5446));
+    }
+    _ball(c, const Offset(24, 18), 4, const Color(0xFFD8553A));
+    const lens = Offset(62, 60);
+    c.drawLine(const Offset(70, 68), const Offset(90, 88), Paint()..strokeWidth = 8..strokeCap = StrokeCap.round..color = const Color(0xFF111111));
+    c.drawCircle(lens, 20, Paint()..color = const Color(0x66BFE6FF));
+    c.drawCircle(lens, 20, Paint()..style = PaintingStyle.stroke..strokeWidth = 5.5..shader = const SweepGradient(colors: [Color(0xFFF0F0F5), Color(0xFF80808A), Color(0xFFF0F0F5)]).createShader(Rect.fromCircle(center: lens, radius: 20)));
+    c.drawArc(Rect.fromCircle(center: lens, radius: 13), math.pi * 1.1, 1.0, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..strokeCap = StrokeCap.round..color = Colors.white70);
   }
 
   @override
