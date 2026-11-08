@@ -7,6 +7,7 @@ import '../data/vinyl_store.dart';
 import 'cover_studio_screen.dart';
 import 'equalizer_screen.dart';
 import 'mode_screen.dart';
+import '../data/play_mode.dart';
 import '../widgets/menu_icons.dart';
 import 'pending_screen.dart';
 import 'new_folder_dialog.dart';
@@ -277,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Flexible(
                             child: NowPlayingChip(
-                              onOpen: (v) => openStage(
+                              onOpen: (v) => openPlaying(
                                 context,
                                 widget.store,
                                 widget.store.items.firstWhere((e) => e.id == v.id, orElse: () => v),
@@ -596,8 +597,8 @@ class _CabinetTile extends StatelessWidget {
 
 
 /// Tarjeta de una biblioteca en el anillo: cuatro portadas y el nombre.
-class _HomeCard extends StatelessWidget {
-  const _HomeCard({required this.label, required this.covers});
+class HomeCard extends StatelessWidget {
+  const HomeCard({required this.label, required this.covers});
 
   final String label;
   final List<Vinyl> covers;
@@ -610,7 +611,7 @@ class _HomeCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(3),
             child: i < show.length
-                ? (show[i].cassette || show[i].single
+                ? (show[i].isTape
                     ? CassetteCard(vinyl: show[i])
                     : ClipRRect(borderRadius: BorderRadius.circular(4), child: CoverArt(vinyl: show[i], radius: 0)))
                 : const SizedBox.shrink(),

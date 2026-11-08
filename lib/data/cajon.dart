@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/vinyl.dart';
+import 'play_mode.dart';
 
 enum CajonKind { albums, singles, covers, unclassified }
 
@@ -37,13 +38,15 @@ class Cajon {
     if (v.isDivider) return false;
     if (kind == CajonKind.unclassified) return v.lang == null;
     if (v.lang != lang) return false;
+    // Dentro de un reproductor se ven todas las bibliotecas, sea cual sea la versión del elemento.
+    final inPlayer = ViewMode.current != null;
     switch (kind) {
       case CajonKind.covers:
-        return v.cassette;
+        return !inPlayer && v.cassette;
       case CajonKind.singles:
-        return !v.cassette && v.single;
+        return inPlayer ? v.single : (!v.cassette && v.single);
       case CajonKind.albums:
-        return !v.cassette && !v.single;
+        return inPlayer ? !v.single : (!v.cassette && !v.single);
       case CajonKind.unclassified:
         return false;
     }

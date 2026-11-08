@@ -8,17 +8,38 @@ import '../data/discogs.dart';
 import '../data/library_settings.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
+import '../data/play_mode.dart';
+import 'reel_screen.dart';
 import 'stage_screen.dart';
 
-/// Abre la pantalla del disco (tocadisco).
-void openStage(BuildContext context, VinylStore store, Vinyl v) {
-  Navigator.of(context).push(
+/// Abre la pantalla del disco (tocadisco, deck o cinta abierta, según el reproductor elegido).
+Future<void> openStage(BuildContext context, VinylStore store, Vinyl v) {
+  // Si no estaba sonando, queda anotado en qué reproductor se empezó.
+  if (PlayerService.instance.nowPlaying.value?.id != v.id) {
+    ViewMode.playingId = v.id;
+    ViewMode.playingMode = ViewMode.current;
+  }
+  if (ViewMode.current == PlayMode.reel) {
+    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReelScreen(vinyl: v)));
+  }
+  return Navigator.of(context).push(
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 450),
       pageBuilder: (_, __, ___) => StageScreen(store: store, vinyl: v),
       transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     ),
   );
+}
+
+/// Abre lo que está sonando (chip minimizado) en el reproductor donde se empezó.
+Future<void> openPlaying(BuildContext context, VinylStore store, Vinyl v) async {
+  final prev = ViewMode.current;
+  ViewMode.current = ViewMode.playingId == v.id ? ViewMode.playingMode : null;
+  try {
+    await openStage(context, store, v);
+  } finally {
+    ViewMode.current = prev;
+  }
 }
 
 /// Agrega un disco a mano (biblioteca "Manuales").

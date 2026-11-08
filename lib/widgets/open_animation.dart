@@ -109,7 +109,7 @@ class _OpenAnimationState extends State<OpenAnimation> with TickerProviderStateM
     super.dispose();
   }
 
-  bool get _tape => widget.vinyl.cassette || widget.vinyl.single;
+  bool get _tape => widget.vinyl.isTape;
 
   @override
   Widget build(BuildContext context) {
