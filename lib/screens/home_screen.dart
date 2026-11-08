@@ -120,7 +120,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Ring360(
         count: items.length,
-        aspect: 0.86,
+        aspect: 0.9,
+        gap: 1.7,
+        scale: 0.92,
         itemBuilder: (_, i) => MenuIconCard(kind: items[i].$3, label: items[i].$1),
         onFront: tool,
         caption: (i) => (items[i].$1, items[i].$2),
