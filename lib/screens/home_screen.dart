@@ -5,6 +5,9 @@ import '../data/cajon.dart';
 import '../data/library_sync.dart';
 import '../data/vinyl_store.dart';
 import 'cover_studio_screen.dart';
+import 'equalizer_screen.dart';
+import 'mode_screen.dart';
+import '../widgets/menu_icons.dart';
 import 'pending_screen.dart';
 import 'new_folder_dialog.dart';
 import '../data/ui_settings.dart';
@@ -74,12 +77,51 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Menú principal en anillo 360°: cada biblioteca es una tarjeta que gira alrededor de ti.
+  /// Menú principal en anillo 360°: reproductores, bibliotecas y herramientas.
   Widget _ring(List<Cajon> cajones, List<Vinyl> all) {
     final lists = [
       for (final c in cajones)
         all.where(c.matches).toList()..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase())),
     ];
+    // Orden: 4 reproductores · bibliotecas · 3 herramientas.
+    const players = 4;
+    final n = players + cajones.length + 3;
+    int lib(int i) => i - players;
+    void tool(int i) {
+      switch (i) {
+        case 0:
+          _push(ModeScreen(store: widget.store, mode: PlayMode.disc));
+        case 1:
+          _push(ModeScreen(store: widget.store, mode: PlayMode.cassette));
+        case 2:
+          _push(const PlaylistsScreen());
+        case 3:
+          _push(ModeScreen(store: widget.store, mode: PlayMode.reel));
+        default:
+          final k = i - players - cajones.length;
+          if (k == 0) {
+            _push(const EqualizerScreen());
+          } else if (k == 1) {
+            _push(CoverStudioScreen(store: widget.store));
+          } else {
+            showLibrarySettings(context);
+          }
+      }
+    }
+
+    bool isLib(int i) => i >= players && i < players + cajones.length;
+    const labels = <(String, String, MenuIconKind)>[
+      ('Tocadiscos', 'Álbumes y sueltos en disco', MenuIconKind.turntable),
+      ('Deck de cassettes', 'Álbumes y sueltos en cassette', MenuIconKind.deck),
+      ('Bandejas DJ', 'Mezcla tus playlists', MenuIconKind.dj),
+      ('Cinta abierta', 'Reproduce todo', MenuIconKind.reel),
+    ];
+    const tail = <(String, String, MenuIconKind)>[
+      ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
+      ('Buscador de portadas', 'Cover Studio', MenuIconKind.covers),
+      ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
+    ];
+    (String, String, MenuIconKind) info(int i) => i < players ? labels[i] : tail[i - players - cajones.length];
     return Container(
       decoration: const BoxDecoration(
         gradient: RadialGradient(
@@ -89,12 +131,19 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       child: Ring360(
-        count: cajones.length,
+        count: n,
         aspect: 0.86,
-        itemBuilder: (_, i) => _HomeCard(label: cajones[i].name, covers: lists[i]),
-        onFront: (i) => _openCajon(cajones[i]),
-        onLongPressFront: (i) => _rename(cajones[i]),
-        caption: (i) => (cajones[i].name, '${lists[i].length} · mantén pulsado para renombrar'),
+        initial: cajones.isEmpty ? 0 : players,
+        itemBuilder: (_, i) => isLib(i)
+            ? _HomeCard(label: cajones[lib(i)].name, covers: lists[lib(i)])
+            : MenuIconCard(kind: info(i).$3, label: info(i).$1),
+        onFront: (i) => isLib(i) ? _openCajon(cajones[lib(i)]) : tool(i),
+        onLongPressFront: (i) {
+          if (isLib(i)) _rename(cajones[lib(i)]);
+        },
+        caption: (i) => isLib(i)
+            ? (cajones[lib(i)].name, '${lists[lib(i)].length} · mantén pulsado para renombrar')
+            : (info(i).$1, info(i).$2),
       ),
     );
   }
@@ -162,6 +211,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       }
                     case 'pending':
                       _push(PendingScreen(store: widget.store));
+                    case 'eq':
+                      _push(const EqualizerScreen());
                     case 'studio':
                       _push(CoverStudioScreen(store: widget.store));
                     case 'backup':
@@ -182,6 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   PopupMenuItem(value: 'pending', child: Text('Pendientes (sin portada o PDF)')),
                   PopupMenuItem(value: 'studio', child: Text('Cover Studio (portadas y PDF)')),
                   PopupMenuDivider(),
+                  PopupMenuItem(value: 'eq', child: Text('Ecualizador')),
                   PopupMenuItem(value: 'backup', child: Text('Copia de seguridad')),
                   PopupMenuItem(value: 'settings', child: Text('Ajustes de biblioteca')),
                   PopupMenuItem(value: 'about', child: Text('Acerca de')),
@@ -190,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          body: cajones.isEmpty
+          body: cajones.isEmpty && !UiSettings.homeRing.value
               ? const Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
