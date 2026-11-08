@@ -77,16 +77,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Menú principal en anillo 360°: reproductores, bibliotecas y herramientas.
+  /// Menú principal en anillo 360°: solo iconos 3D.
   Widget _ring(List<Cajon> cajones, List<Vinyl> all) {
-    final lists = [
-      for (final c in cajones)
-        all.where(c.matches).toList()..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase())),
+    const items = <(String, String, MenuIconKind)>[
+      ('Tocadiscos', 'Álbumes y sueltos en disco', MenuIconKind.turntable),
+      ('Deck de cassettes', 'Álbumes y sueltos en cassette', MenuIconKind.deck),
+      ('Bandejas DJ', 'Mezcla tus playlists', MenuIconKind.dj),
+      ('Cinta abierta', 'Reproduce todo', MenuIconKind.reel),
+      ('Buscador de portadas', 'Cover Studio', MenuIconKind.covers),
+      ('Buscador de temas y álbumes', 'Busca en tu biblioteca', MenuIconKind.search),
+      ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
+      ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
     ];
-    // Orden: 4 reproductores · bibliotecas · 3 herramientas.
-    const players = 4;
-    final n = players + cajones.length + 3;
-    int lib(int i) => i - players;
     void tool(int i) {
       switch (i) {
         case 0:
@@ -97,31 +99,17 @@ class _HomeScreenState extends State<HomeScreen> {
           _push(const PlaylistsScreen());
         case 3:
           _push(ModeScreen(store: widget.store, mode: PlayMode.reel));
+        case 4:
+          _push(CoverStudioScreen(store: widget.store));
+        case 5:
+          _push(SearchScreen(store: widget.store));
+        case 6:
+          showLibrarySettings(context);
         default:
-          final k = i - players - cajones.length;
-          if (k == 0) {
-            _push(const EqualizerScreen());
-          } else if (k == 1) {
-            _push(CoverStudioScreen(store: widget.store));
-          } else {
-            showLibrarySettings(context);
-          }
+          _push(const EqualizerScreen());
       }
     }
 
-    bool isLib(int i) => i >= players && i < players + cajones.length;
-    const labels = <(String, String, MenuIconKind)>[
-      ('Tocadiscos', 'Álbumes y sueltos en disco', MenuIconKind.turntable),
-      ('Deck de cassettes', 'Álbumes y sueltos en cassette', MenuIconKind.deck),
-      ('Bandejas DJ', 'Mezcla tus playlists', MenuIconKind.dj),
-      ('Cinta abierta', 'Reproduce todo', MenuIconKind.reel),
-    ];
-    const tail = <(String, String, MenuIconKind)>[
-      ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
-      ('Buscador de portadas', 'Cover Studio', MenuIconKind.covers),
-      ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
-    ];
-    (String, String, MenuIconKind) info(int i) => i < players ? labels[i] : tail[i - players - cajones.length];
     return Container(
       decoration: const BoxDecoration(
         gradient: RadialGradient(
@@ -131,19 +119,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       child: Ring360(
-        count: n,
-        aspect: 0.86,
-        initial: cajones.isEmpty ? 0 : players,
-        itemBuilder: (_, i) => isLib(i)
-            ? _HomeCard(label: cajones[lib(i)].name, covers: lists[lib(i)])
-            : MenuIconCard(kind: info(i).$3, label: info(i).$1),
-        onFront: (i) => isLib(i) ? _openCajon(cajones[lib(i)]) : tool(i),
-        onLongPressFront: (i) {
-          if (isLib(i)) _rename(cajones[lib(i)]);
-        },
-        caption: (i) => isLib(i)
-            ? (cajones[lib(i)].name, '${lists[lib(i)].length} · mantén pulsado para renombrar')
-            : (info(i).$1, info(i).$2),
+        count: items.length,
+        aspect: 0.9,
+        gap: 1.7,
+        scale: 0.92,
+        itemBuilder: (_, i) => MenuIconCard(kind: items[i].$3, label: items[i].$1),
+        onFront: tool,
+        caption: (i) => (items[i].$1, items[i].$2),
       ),
     );
   }
