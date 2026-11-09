@@ -81,6 +81,7 @@ class _ModeScreenState extends State<ModeScreen> {
             child: Ring360(
               count: cajones.length,
               aspect: 0.86,
+              scale: 1.6,
               itemBuilder: (_, i) => HomeCard(label: cajones[i].name, covers: lists[i]),
               onFront: (i) => _open(cajones[i]),
               caption: (i) => (cajones[i].name, '${lists[i].length} · ${_title.toLowerCase()}'),

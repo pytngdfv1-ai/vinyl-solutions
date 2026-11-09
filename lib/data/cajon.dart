@@ -1,7 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/vinyl.dart';
-import 'play_mode.dart';
 
 enum CajonKind { albums, singles, covers, unclassified }
 
@@ -33,20 +32,18 @@ class Cajon {
   /// Nombre editable por el usuario (o el de fábrica).
   String get name => ChestNames.of(this);
 
-  /// Un cover va solo a su cajón de covers; lo que no tiene idioma, a "Sin clasificar".
+  /// Lo que no tiene idioma va a "Sin clasificar".
   bool matches(Vinyl v) {
     if (v.isDivider) return false;
     if (kind == CajonKind.unclassified) return v.lang == null;
     if (v.lang != lang) return false;
-    // Dentro de un reproductor se ven todas las bibliotecas, sea cual sea la versión del elemento.
-    final inPlayer = ViewMode.current != null;
+    // Sin cajón de covers: los cassettes y covers viven en Álbumes o Sueltos.
     switch (kind) {
-      case CajonKind.covers:
-        return !inPlayer && v.cassette;
       case CajonKind.singles:
-        return inPlayer ? v.single : (!v.cassette && v.single);
+        return v.single;
       case CajonKind.albums:
-        return inPlayer ? !v.single : (!v.cassette && !v.single);
+        return !v.single;
+      case CajonKind.covers:
       case CajonKind.unclassified:
         return false;
     }
@@ -58,8 +55,6 @@ class Cajon {
     Cajon(CajonKind.singles, 'en'),
     Cajon(CajonKind.singles, 'es'),
     Cajon(CajonKind.unclassified, null),
-    Cajon(CajonKind.covers, 'en'),
-    Cajon(CajonKind.covers, 'es'),
   ];
 }
 
