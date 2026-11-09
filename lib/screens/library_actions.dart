@@ -10,6 +10,7 @@ import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
 import '../data/play_mode.dart';
 import 'reel_screen.dart';
+import 'cloud_explorer_screen.dart';
 import 'stage_screen.dart';
 
 /// Abre la pantalla del disco (tocadisco, deck o cinta abierta, según el reproductor elegido).
@@ -79,6 +80,14 @@ Future<void> showLibrarySettings(BuildContext context) async {
               divisions: 14,
               label: '${value.round()}',
               onChanged: (v) => setLocal(() => value = v),
+            ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.folder_open),
+              title: const Text('Explorador de la nube'),
+              subtitle: const Text('Mover, renombrar, borrar y crear carpetas', style: TextStyle(fontSize: 12)),
+              onTap: () => openCloudExplorer(ctx),
             ),
             SwitchListTile(
               dense: true,
