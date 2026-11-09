@@ -80,7 +80,7 @@ class _IconPainter extends CustomPainter {
   }
 
   /// Caja vista desde arriba y un poco de frente: cara superior + frente con grosor.
-  void _box(Canvas c, Rect top, double depth, Color base, {double rad = 5}) {
+  void _box(Canvas c, Rect top, double depth, Color base, {double rad = 5, bool grain = false}) {
     final front = RRect.fromLTRBR(top.left, top.top + rad, top.right, top.bottom + depth, Radius.circular(rad));
     c.drawRRect(
       front,
@@ -102,7 +102,25 @@ class _IconPainter extends CustomPainter {
           stops: const [0, .45, 1],
         ).createShader(top),
     );
+    if (grain) {
+      c.save();
+      c.clipRRect(face);
+      for (var i = 0; i < 26; i++) {
+        final y = top.top + (i + .5) * top.height / 26;
+        final w = math.sin(i * 12.9898) * 43758.5453;
+        final f = w - w.floorToDouble();
+        c.drawPath(
+          Path()
+            ..moveTo(top.left, y)
+            ..cubicTo(top.left + top.width * .3, y + f * 2.5 - 1.2, top.left + top.width * .65, y - f * 2.5 + 1.2, top.right, y + f - .5),
+          Paint()..style = PaintingStyle.stroke..strokeWidth = .35 + f * .5..color = Colors.black.withOpacity(.10 + f * .16),
+        );
+      }
+      c.restore();
+    }
+    // sombra interior inferior y brillo de borde superior
     c.drawRRect(face.deflate(.5), Paint()..style = PaintingStyle.stroke..strokeWidth = .9..color = _l(base, .55).withOpacity(.7));
+    c.drawLine(Offset(top.left + rad, top.top + .8), Offset(top.right - rad, top.top + .8), Paint()..strokeWidth = .7..color = Colors.white54);
     c.drawLine(Offset(top.left + rad, top.bottom + .4), Offset(top.right - rad, top.bottom + .4), Paint()..strokeWidth = .8..color = Colors.black54);
   }
 
@@ -132,6 +150,20 @@ class _IconPainter extends CustomPainter {
     c.drawCircle(o.translate(-r * .35, -r * .4), r * .22, Paint()..color = Colors.white.withOpacity(.55));
   }
 
+  /// Perilla metálica moleteada con indicador.
+  void _knob(Canvas c, Offset o, double r, {double ang = -2.2}) {
+    final rect = Rect.fromCircle(center: o, radius: r);
+    c.drawCircle(o.translate(.6, 1.4), r, Paint()..color = Colors.black54..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4));
+    c.drawCircle(o, r, Paint()..shader = const SweepGradient(colors: [Color(0xFFEDEEF2), Color(0xFF6D6F78), Color(0xFFD5D7DD), Color(0xFF585A63), Color(0xFFEDEEF2)]).createShader(rect));
+    final n = (r * 4).round().clamp(12, 26);
+    for (var i = 0; i < n; i++) {
+      final a = i * 2 * math.pi / n;
+      c.drawLine(o + Offset(math.cos(a), math.sin(a)) * (r * .8), o + Offset(math.cos(a), math.sin(a)) * r, Paint()..strokeWidth = .35..color = Colors.black54);
+    }
+    c.drawCircle(o, r * .62, Paint()..shader = const RadialGradient(center: Alignment(-.4, -.5), colors: [Color(0xFFA7A9B3), Color(0xFF3A3C45)]).createShader(rect));
+    c.drawLine(o, o + Offset(math.cos(ang), math.sin(ang)) * (r * .58), Paint()..strokeWidth = r * .2..strokeCap = StrokeCap.round..color = Colors.white);
+  }
+
   void _gloss(Canvas c, Rect r, {double rad = 5}) {
     c.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTWH(r.left + 1.5, r.top + 1.5, r.width - 3, r.height * .38), Radius.circular(rad)),
@@ -156,11 +188,7 @@ class _IconPainter extends CustomPainter {
   // ───────── iconos ─────────
   void _turntable(Canvas c) {
     _ground(c, 50, 84, 44, 6);
-    _box(c, const Rect.fromLTWH(6, 34, 88, 44), 10, const Color(0xFF7A5230), rad: 5);
-    // veta de madera
-    for (var i = 0; i < 6; i++) {
-      c.drawLine(Offset(10, 38 + i * 7.0), Offset(90, 38 + i * 7.0 + (i.isEven ? 1 : -1)), Paint()..strokeWidth = .4..color = const Color(0x33000000));
-    }
+    _box(c, const Rect.fromLTWH(6, 34, 88, 44), 10, const Color(0xFF8A5A33), rad: 5, grain: true);
     const o = Offset(44, 56);
     _puck(c, o, 32, 17, 3.5, const Color(0xFF9AA0AA));
     _puck(c, o.translate(0, -1), 29, 15.2, 2, const Color(0xFF141416));
@@ -176,8 +204,13 @@ class _IconPainter extends CustomPainter {
     c.drawLine(const Offset(62, 60), const Offset(57, 63.5), Paint()..strokeCap = StrokeCap.round..strokeWidth = 4..color = const Color(0xFF1A1A1C));
     c.drawLine(const Offset(63, 59.2), const Offset(60, 61.2), Paint()..strokeCap = StrokeCap.round..strokeWidth = 1.2..color = _gold);
     // botones de arranque
-    _ball(c, const Offset(14, 72), 2.6, _gold);
-    _ball(c, const Offset(22, 72), 2.6, _steel);
+    // puntos estroboscópicos en el borde del plato
+    for (var i = 0; i < 36; i++) {
+      final a = i * 2 * math.pi / 36;
+      c.drawCircle(Offset(o.dx + math.cos(a) * 31, o.dy + 1 + math.sin(a) * 16.4), .45, Paint()..color = Colors.white70);
+    }
+    _knob(c, const Offset(16, 71), 3.6);
+    _ball(c, const Offset(26, 72), 2.2, _gold);
     _screw(c, const Offset(9, 38));
     _screw(c, const Offset(91, 38));
   }
@@ -228,6 +261,10 @@ class _IconPainter extends CustomPainter {
       c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.2)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [i == 2 ? _gold : const Color(0xFF8E919B), i == 2 ? const Color(0xFF8A6B12) : const Color(0xFF3F4048)]).createShader(r));
     }
     _ball(c, const Offset(80, 33.6), 1.4, const Color(0xFFE0453A));
+    for (var i = 0; i < 5; i++) {
+      c.drawLine(Offset(10, 34 + i * 1.2), Offset(15, 34 + i * 1.2), Paint()..strokeWidth = .4..color = Colors.black54);
+    }
+    _knob(c, const Offset(88, 33), 2.6);
   }
 
   void _dj(Canvas c) {
@@ -249,8 +286,14 @@ class _IconPainter extends CustomPainter {
     }
     c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(44, 61, 12, 2.2), const Radius.circular(1)), Paint()..color = Colors.black87);
     c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(48, 59.8, 4, 4.6), const Radius.circular(.8)), Paint()..color = _steel);
-    _ball(c, const Offset(46, 67), 1.7, const Color(0xFFE0453A));
-    _ball(c, const Offset(54, 67), 1.7, const Color(0xFF42C26B));
+    _knob(c, const Offset(45.5, 67), 2.2);
+    _knob(c, const Offset(54.5, 67), 2.2);
+    for (var i = 0; i < 24; i++) {
+      for (final x in [24.0, 76.0]) {
+        final a = i * 2 * math.pi / 24;
+        c.drawCircle(Offset(x + math.cos(a) * 17.2, 52.4 + math.sin(a) * 9.3), .4, Paint()..color = _gold);
+      }
+    }
   }
 
   void _reel(Canvas c) {
@@ -289,8 +332,8 @@ class _IconPainter extends CustomPainter {
       c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.8)), Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = Colors.black87);
       _gloss(c, r, rad: 1.8);
     }
-    _ball(c, const Offset(66, 67.5), 5, const Color(0xFFA6A9B3));
-    _ball(c, const Offset(78, 67.5), 3.6, const Color(0xFFA6A9B3));
+    _knob(c, const Offset(66, 67.5), 5.2);
+    _knob(c, const Offset(78, 67.5), 3.8, ang: -1.2);
   }
 
   void _eq(Canvas c) {
@@ -314,7 +357,10 @@ class _IconPainter extends CustomPainter {
       final r = Rect.fromLTWH(x - 4.2, y - 2.6, 8.4, 5.2);
       c.drawRRect(RRect.fromRectAndRadius(r.translate(0, 1), const Radius.circular(1.4)), Paint()..color = Colors.black54);
       c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.4)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_l(_gold, .5), _gold, _d(_gold, .5)]).createShader(r));
-      c.drawLine(Offset(x - 3, y), Offset(x + 3, y), Paint()..strokeWidth = .5..color = Colors.black87);
+      for (final dy in [-1.4, 0.0, 1.4]) {
+        c.drawLine(Offset(x - 3.2, y + dy), Offset(x + 3.2, y + dy), Paint()..strokeWidth = .4..color = Colors.black54);
+      }
+      c.drawLine(Offset(x - 3.2, y - 2.3), Offset(x + 3.2, y - 2.3), Paint()..strokeWidth = .5..color = Colors.white60);
     }
   }
 
