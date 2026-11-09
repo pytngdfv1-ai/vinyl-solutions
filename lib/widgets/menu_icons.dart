@@ -186,33 +186,83 @@ class _IconPainter extends CustomPainter {
   }
 
   // ───────── iconos ─────────
-  void _turntable(Canvas c) {
-    _ground(c, 50, 84, 44, 6);
-    _box(c, const Rect.fromLTWH(6, 34, 88, 44), 10, const Color(0xFF8A5A33), rad: 5, grain: true);
-    const o = Offset(44, 56);
-    _puck(c, o, 32, 17, 3.5, const Color(0xFF9AA0AA));
-    _puck(c, o.translate(0, -1), 29, 15.2, 2, const Color(0xFF141416));
-    _grooves(c, o.translate(0, -1), 29, 15.2, [.92, .8, .68, .56, .44]);
-    _puck(c, o.translate(0, -2.2), 9, 4.7, 1, const Color(0xFFD6492F));
-    c.drawOval(Rect.fromCenter(center: o.translate(0, -2.6), width: 14, height: 7.4), Paint()..style = PaintingStyle.stroke..strokeWidth = .5..color = Colors.white38);
-    _ball(c, o.translate(0, -3.6), 1.8, _steel);
-    // brazo
-    _puck(c, const Offset(84, 46), 6, 3, 3, const Color(0xFF9AA0AA));
-    _ball(c, const Offset(84, 44), 3.2, _steel);
-    final arm = Paint()..strokeCap = StrokeCap.round..strokeWidth = 2.6..shader = const LinearGradient(colors: [Color(0xFFF1F1F5), Color(0xFF7B7E88)]).createShader(const Rect.fromLTRB(56, 44, 84, 66));
-    c.drawLine(const Offset(84, 44), const Offset(62, 60), arm);
-    c.drawLine(const Offset(62, 60), const Offset(57, 63.5), Paint()..strokeCap = StrokeCap.round..strokeWidth = 4..color = const Color(0xFF1A1A1C));
-    c.drawLine(const Offset(63, 59.2), const Offset(60, 61.2), Paint()..strokeCap = StrokeCap.round..strokeWidth = 1.2..color = _gold);
-    // botones de arranque
-    // puntos estroboscópicos en el borde del plato
-    for (var i = 0; i < 36; i++) {
-      final a = i * 2 * math.pi / 36;
-      c.drawCircle(Offset(o.dx + math.cos(a) * 31, o.dy + 1 + math.sin(a) * 16.4), .45, Paint()..color = Colors.white70);
+  void _quad(Canvas c, List<Offset> pts, Color base, {double light = 0}) {
+    final p = Path()..moveTo(pts[0].dx, pts[0].dy);
+    for (final q in pts.skip(1)) {
+      p.lineTo(q.dx, q.dy);
     }
-    _knob(c, const Offset(16, 71), 3.6);
-    _ball(c, const Offset(26, 72), 2.2, _gold);
-    _screw(c, const Offset(9, 38));
-    _screw(c, const Offset(91, 38));
+    p.close();
+    final r = p.getBounds();
+    c.drawPath(p, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_l(base, .22 + light), base, _d(base, .38)]).createShader(r));
+    c.drawPath(p, Paint()..style = PaintingStyle.stroke..strokeWidth = .6..color = Colors.black.withOpacity(.55));
+  }
+
+  void _text(Canvas c, String t, Offset o, double size, Color col, {bool italic = false}) {
+    final tp = TextPainter(
+      text: TextSpan(text: t, style: TextStyle(color: col, fontSize: size, fontWeight: FontWeight.w700, fontStyle: italic ? FontStyle.italic : FontStyle.normal)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(c, o - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  /// Tocadiscos maleta azul con tapa abierta, panel de madera y fieltro marrón.
+  void _turntable(Canvas c) {
+    _ground(c, 50, 90, 44, 5);
+    const blue = Color(0xFF2F5576);
+    // tapa abierta (detrás)
+    final lid = RRect.fromRectAndRadius(const Rect.fromLTWH(15, 3, 70, 42), const Radius.circular(8));
+    c.drawRRect(lid, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3C6285), Color(0xFF1B3147)]).createShader(lid.outerRect));
+    final inner = RRect.fromRectAndRadius(const Rect.fromLTWH(19.5, 7.5, 61, 33), const Radius.circular(5));
+    c.drawRRect(inner, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17283A), Color(0xFF243D55)]).createShader(inner.outerRect));
+    _text(c, 'Vintage Collection', const Offset(50, 22), 5.4, const Color(0xFF0F1C29), italic: true);
+    _box(c, const Rect.fromLTWH(46, -1, 8, 6), 1.5, const Color(0xFF1A1A1C), rad: 1.5);
+    // cuerpo: cara superior azul con panel de madera
+    _box(c, const Rect.fromLTWH(6, 40, 88, 34), 13, blue, rad: 7);
+    final wood = RRect.fromRectAndRadius(const Rect.fromLTWH(10, 43.5, 80, 27), const Radius.circular(4));
+    c.drawRRect(wood, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8B6240), Color(0xFF5E3F26)]).createShader(wood.outerRect));
+    c.save();
+    c.clipRRect(wood);
+    for (var i = 0; i < 24; i++) {
+      final y = 43.5 + i * 27 / 24;
+      final w = math.sin(i * 7.31) * 4375.5453;
+      final f = w - w.floorToDouble();
+      c.drawLine(Offset(10, y), Offset(90, y + f * 2 - 1), Paint()..strokeWidth = .3 + f * .4..color = Colors.black.withOpacity(.12 + f * .15));
+    }
+    c.restore();
+    // plato con fieltro marrón
+    const o = Offset(37, 58);
+    _puck(c, o, 26, 13.6, 2.6, const Color(0xFF1B1B1D));
+    _puck(c, o.translate(0, -.8), 24.6, 12.8, 1.6, const Color(0xFF5C3524));
+    _grooves(c, o.translate(0, -.8), 24.6, 12.8, [.9, .74, .58]);
+    _puck(c, o.translate(0, -2), 9, 4.7, .8, const Color(0xFF151517));
+    c.drawOval(Rect.fromCenter(center: o.translate(0, -2.3), width: 18, height: 9.4), Paint()..style = PaintingStyle.stroke..strokeWidth = .4..color = Colors.white24);
+    c.drawLine(o.translate(0, -2.5), o.translate(0, -8), Paint()..strokeWidth = 1.2..strokeCap = StrokeCap.round..color = const Color(0xFFD0D2D8));
+    // brazo con cápsula blanca
+    _puck(c, const Offset(76, 51), 6.5, 3.4, 2.4, const Color(0xFF111113));
+    final arm = Paint()..strokeCap = StrokeCap.round..strokeWidth = 2.2..color = const Color(0xFF16161A);
+    c.drawLine(const Offset(76, 49), const Offset(70, 53), arm);
+    c.drawLine(const Offset(70, 53), const Offset(60, 63), arm);
+    c.drawLine(const Offset(60, 63), const Offset(57, 66.5), Paint()..strokeCap = StrokeCap.round..strokeWidth = 3.4..color = const Color(0xFF0E0E10));
+    c.drawLine(const Offset(58.5, 65), const Offset(56.3, 67.4), Paint()..strokeCap = StrokeCap.round..strokeWidth = 2..color = Colors.white);
+    // perillas
+    _knob(c, const Offset(84, 47), 2.3);
+    _knob(c, const Offset(84, 53), 2.3);
+    _knob(c, const Offset(84, 59), 2.3);
+    _text(c, 'muse', const Offset(48, 69), 3, const Color(0xFFE0C58A));
+    // frente: parlantes, asa y cierres
+    for (final x in [9.0, 76.0]) {
+      final r = RRect.fromRectAndRadius(Rect.fromLTWH(x, 76, 15, 9.5), const Radius.circular(2.5));
+      c.drawRRect(r, Paint()..color = const Color(0xFF16181C));
+      for (var i = 0; i < 4; i++) {
+        c.drawLine(Offset(x + 1.5, 78 + i * 2.1), Offset(x + 13.5, 78 + i * 2.1), Paint()..strokeWidth = .35..color = Colors.white24);
+      }
+    }
+    for (final x in [28.0, 66.0]) {
+      _box(c, Rect.fromLTWH(x, 76, 6, 5), 1, const Color(0xFF1C1C20), rad: 1);
+    }
+    final handle = RRect.fromRectAndRadius(const Rect.fromLTWH(36, 77, 28, 9), const Radius.circular(4.5));
+    c.drawRRect(handle, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4D7396), Color(0xFF244057)]).createShader(handle.outerRect));
+    c.drawRRect(handle.deflate(.5), Paint()..style = PaintingStyle.stroke..strokeWidth = .6..color = Colors.white30);
   }
 
   void _reelHub(Canvas c, Offset o, double r, double rot) {
@@ -231,40 +281,50 @@ class _IconPainter extends CustomPainter {
     _puck(c, o, r * .28, r * .17, .8, const Color(0xFF3A3C42));
   }
 
+  /// Walkman gris oscuro con ventana transparente, teclas y tecla naranja.
   void _deck(Canvas c) {
-    _ground(c, 50, 82, 44, 6);
-    _box(c, const Rect.fromLTWH(6, 30, 88, 46), 9, const Color(0xFF3A3A42), rad: 5);
-    // ventana
-    final win = RRect.fromRectAndRadius(const Rect.fromLTWH(13, 35, 74, 28), const Radius.circular(3));
-    c.drawRRect(win, Paint()..color = const Color(0xFF0C0C0E));
-    // cassette
-    final cas = RRect.fromRectAndRadius(const Rect.fromLTWH(17, 37, 66, 24), const Radius.circular(2.5));
-    c.drawRRect(cas, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5A5A64), Color(0xFF27272D)]).createShader(cas.outerRect));
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(21, 39, 58, 11), const Radius.circular(1.5)), Paint()..color = const Color(0xFFF0E4C4));
-    for (final y in [42.0, 44.5, 47.0]) {
-      c.drawLine(Offset(25, y), Offset(60, y), Paint()..strokeWidth = .5..color = const Color(0x55704020));
+    _ground(c, 52, 90, 36, 5);
+    const g = Color(0xFF414844);
+    // lateral derecho y cara superior
+    _quad(c, const [Offset(72, 28), Offset(87, 20), Offset(87, 78), Offset(72, 88)], _d(g, .28));
+    _quad(c, const [Offset(14, 28), Offset(29, 20), Offset(87, 20), Offset(72, 28)], _l(g, .05), light: .1);
+    // cara frontal
+    final front = RRect.fromRectAndRadius(const Rect.fromLTWH(14, 28, 58, 60), const Radius.circular(4));
+    c.drawRRect(front, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5A625D), g, Color(0xFF2A302D)]).createShader(front.outerRect));
+    c.drawRRect(front.deflate(.5), Paint()..style = PaintingStyle.stroke..strokeWidth = .7..color = Colors.white30);
+    // teclas superiores
+    for (var i = 0; i < 5; i++) {
+      final x = 20 + i * 8.2;
+      _quad(c, [Offset(x, 26.5), Offset(x + 6, 26.5), Offset(x + 9, 22), Offset(x + 3.5, 22)], const Color(0xFF17181A));
+      c.drawLine(Offset(x + .8, 26.8), Offset(x + 5.2, 26.8), Paint()..strokeWidth = .6..color = Colors.white30);
     }
-    for (final x in [36.0, 64.0]) {
-      c.drawCircle(Offset(x, 55), 4.6, Paint()..color = const Color(0xFF1B1B1F));
-      c.drawCircle(Offset(x, 55), 2.4, Paint()..color = const Color(0xFFE3E3E8));
+    _quad(c, const [Offset(61, 26.5), Offset(70, 26.5), Offset(74, 21), Offset(66, 21)], const Color(0xFFF2762A), light: .15);
+    // ventana transparente con el cassette visible
+    final win = RRect.fromRectAndRadius(const Rect.fromLTWH(19, 38, 48, 44), const Radius.circular(3));
+    c.drawRRect(win, Paint()..color = const Color(0xFF15171A));
+    final cas = RRect.fromRectAndRadius(const Rect.fromLTWH(22, 43, 42, 28), const Radius.circular(2));
+    c.drawRRect(cas, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFD9D9DD), Color(0xFF8E9096)]).createShader(cas.outerRect));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(25, 46, 36, 12), const Radius.circular(1.5)), Paint()..color = const Color(0xFFF3EBD2));
+    for (final x in [33.0, 53.0]) {
+      c.drawCircle(Offset(x, 52), 4.2, Paint()..color = const Color(0xFF2A2B2F));
+      c.drawCircle(Offset(x, 52), 2.2, Paint()..color = Colors.white);
       for (var i = 0; i < 6; i++) {
         final a = i * math.pi / 3;
-        c.drawLine(Offset(x + math.cos(a) * 1, 55 + math.sin(a) * 1), Offset(x + math.cos(a) * 2.3, 55 + math.sin(a) * 2.3), Paint()..strokeWidth = .5..color = Colors.black87);
+        c.drawLine(Offset(x + math.cos(a) * 1, 52 + math.sin(a) * 1), Offset(x + math.cos(a) * 2.2, 52 + math.sin(a) * 2.2), Paint()..strokeWidth = .5..color = Colors.black87);
       }
     }
-    c.drawRect(const Rect.fromLTWH(44, 56, 12, 4), Paint()..color = const Color(0xFF131316));
-    c.drawRRect(win, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = Colors.white30);
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(13, 35, 74, 11), const Radius.circular(3)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x38FFFFFF), Color(0x00FFFFFF)]).createShader(const Rect.fromLTWH(13, 35, 74, 11)));
-    // teclas frontales
-    for (var i = 0; i < 6; i++) {
-      final r = Rect.fromLTWH(12 + i * 12.5, 67, 10.5, 6);
-      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.2)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [i == 2 ? _gold : const Color(0xFF8E919B), i == 2 ? const Color(0xFF8A6B12) : const Color(0xFF3F4048)]).createShader(r));
+    c.drawRect(const Rect.fromLTWH(37, 62, 16, 5), Paint()..color = const Color(0xFF2B2C30));
+    c.drawRRect(win, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = Colors.white38);
+    c.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(20, 39, 46, 17), const Radius.circular(3)),
+      Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x55FFFFFF), Color(0x00FFFFFF)]).createShader(const Rect.fromLTWH(20, 39, 46, 17)),
+    );
+    // tomas laterales naranjas
+    for (final y in [58.0, 68.0]) {
+      c.drawCircle(Offset(79.5, y), 2.6, Paint()..color = const Color(0xFFF2762A));
+      c.drawCircle(Offset(79.5, y), 1.3, Paint()..color = Colors.black);
     }
-    _ball(c, const Offset(80, 33.6), 1.4, const Color(0xFFE0453A));
-    for (var i = 0; i < 5; i++) {
-      c.drawLine(Offset(10, 34 + i * 1.2), Offset(15, 34 + i * 1.2), Paint()..strokeWidth = .4..color = Colors.black54);
-    }
-    _knob(c, const Offset(88, 33), 2.6);
+    _text(c, 'STOP  REC  REW  PLAY', const Offset(44, 24.2), 2.6, Colors.white54);
   }
 
   void _dj(Canvas c) {
@@ -296,44 +356,68 @@ class _IconPainter extends CustomPainter {
     }
   }
 
+  /// Grabadora de carrete plateada (aluminio cepillado), como la foto de referencia.
   void _reel(Canvas c) {
-    _ground(c, 50, 88, 40, 5);
-    // cuerpo
-    _box(c, const Rect.fromLTWH(12, 54, 76, 30), 7, const Color(0xFF202026), rad: 5);
-    // carretes (de pie)
-    final centers = [const Offset(33, 33), const Offset(67, 33)];
-    for (final o in centers) {
-      c.drawCircle(o.translate(2.2, 2.6), 24, Paint()..color = _d(_steel, .6));
-      final rect = Rect.fromCircle(center: o, radius: 24);
-      c.drawCircle(o, 24, Paint()..shader = RadialGradient(center: const Alignment(-.4, -.5), radius: 1.0, colors: [_l(_steel, .55), _steel, _d(_steel, .5)], stops: const [0, .5, 1]).createShader(rect));
-      c.drawCircle(o, 22.6, Paint()..style = PaintingStyle.stroke..strokeWidth = .6..color = Colors.white54);
+    _ground(c, 50, 91, 42, 5);
+    const al = Color(0xFFB9B4AA);
+    _box(c, const Rect.fromLTWH(14, 38, 72, 46), 7, al, rad: 3);
+    // cepillado
+    c.save();
+    c.clipRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(14, 38, 72, 46), const Radius.circular(3)));
+    for (var i = 0; i < 40; i++) {
+      c.drawLine(Offset(14, 38 + i * 1.15), Offset(86, 38 + i * 1.15), Paint()..strokeWidth = .25..color = (i.isEven ? Colors.white : Colors.black).withOpacity(.09));
+    }
+    c.restore();
+    // carretes de aluminio con tres aberturas y cinta
+    for (final cx in [31.0, 69.0]) {
+      final o = Offset(cx, 25);
+      c.drawCircle(o.translate(2, 3), 23, Paint()..color = Colors.black54..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+      final rect = Rect.fromCircle(center: o, radius: 23);
+      c.drawCircle(o, 23, Paint()..shader = const SweepGradient(colors: [Color(0xFFEDEBE6), Color(0xFF9C9A94), Color(0xFFE2E0DA), Color(0xFF8E8C86), Color(0xFFEDEBE6)]).createShader(rect));
+      c.drawCircle(o, 22.2, Paint()..style = PaintingStyle.stroke..strokeWidth = .6..color = Colors.white70);
       for (var i = 0; i < 3; i++) {
         final a = -math.pi / 2 + i * 2 * math.pi / 3;
         final p = Path()
-          ..moveTo(o.dx + math.cos(a - .5) * 8, o.dy + math.sin(a - .5) * 8)
-          ..lineTo(o.dx + math.cos(a - .32) * 19.5, o.dy + math.sin(a - .32) * 19.5)
-          ..lineTo(o.dx + math.cos(a + .32) * 19.5, o.dy + math.sin(a + .32) * 19.5)
-          ..lineTo(o.dx + math.cos(a + .5) * 8, o.dy + math.sin(a + .5) * 8)
+          ..moveTo(o.dx + math.cos(a - .72) * 9, o.dy + math.sin(a - .72) * 9)
+          ..lineTo(o.dx + math.cos(a - .5) * 20, o.dy + math.sin(a - .5) * 20)
+          ..arcTo(Rect.fromCircle(center: o, radius: 20), a - .5, 1.0, false)
+          ..lineTo(o.dx + math.cos(a + .72) * 9, o.dy + math.sin(a + .72) * 9)
           ..close();
-        c.drawPath(p, Paint()..color = const Color(0xFF1A1B1F));
-        c.drawPath(p, Paint()..style = PaintingStyle.stroke..strokeWidth = .5..color = Colors.white24);
+        c.drawPath(p, Paint()..color = const Color(0xFF5B4A36));
+        c.drawPath(p, Paint()..style = PaintingStyle.stroke..strokeWidth = .6..color = Colors.black54);
+        c.drawArc(Rect.fromCircle(center: o, radius: 14), a - .45, .9, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = const Color(0x553B2D1E));
       }
-      _ball(c, o, 7, const Color(0xFF45474E));
-      c.drawCircle(o, 2.2, Paint()..color = const Color(0xFFDADCE2));
+      _ball(c, o, 7.2, const Color(0xFF2B2A28));
+      c.drawCircle(o, 2.6, Paint()..color = const Color(0xFFCFCDC8));
+      c.drawLine(o, o.translate(-2.6, 13), Paint()..strokeWidth = 1..color = Colors.white70);
     }
-    // cinta
-    c.drawPath(Path()..moveTo(34, 56)..lineTo(42, 52)..lineTo(58, 52)..lineTo(66, 56), Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0xFF5B3F28));
-    // VU
-    for (final x in [18.0, 38.0]) {
-      final r = Rect.fromLTWH(x, 62, 16, 11);
-      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.8)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFB45A), Color(0xFFE8731C)]).createShader(r));
-      c.drawArc(Rect.fromLTWH(x + 2, 64, 12, 12), math.pi * 1.2, math.pi * .6, false, Paint()..style = PaintingStyle.stroke..strokeWidth = .4..color = Colors.black54);
-      c.drawLine(Offset(x + 8, r.bottom - .8), Offset(x + 11.5, r.top + 2), Paint()..strokeWidth = .8..color = const Color(0xFF8A1A10));
-      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.8)), Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = Colors.black87);
-      _gloss(c, r, rad: 1.8);
+    // bloque de cabezales y rodillos
+    _box(c, const Rect.fromLTWH(37, 50, 26, 10), 2, const Color(0xFF1C1C1E), rad: 2);
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(39, 52, 22, 3), const Radius.circular(1)), Paint()..color = const Color(0xFF3A3A3E));
+    _knob(c, const Offset(24, 55), 4.4);
+    _knob(c, const Offset(76, 55), 4.8);
+    // palancas y botón rojo
+    for (final x in [66.0, 73.0]) {
+      c.drawLine(Offset(x, 66), Offset(x + 1.5, 58), Paint()..strokeWidth = 3..strokeCap = StrokeCap.round..color = const Color(0xFF2A2A2C));
+      c.drawLine(Offset(x, 66), Offset(x + 1.5, 58), Paint()..strokeWidth = .8..strokeCap = StrokeCap.round..color = Colors.white54);
     }
-    _knob(c, const Offset(66, 67.5), 5.2);
-    _knob(c, const Offset(78, 67.5), 3.8, ang: -1.2);
+    _ball(c, const Offset(58, 62), 2.4, const Color(0xFFD8302A));
+    // vúmetros en ventana oscura
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(38, 70, 30, 12), const Radius.circular(1.5)), Paint()..color = const Color(0xFF111113));
+    for (final x in [39.5, 53.5]) {
+      final r = Rect.fromLTWH(x, 71.2, 13, 9.6);
+      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFC46A), Color(0xFFE5822A)]).createShader(r));
+      c.drawArc(Rect.fromLTWH(x + 1.5, 72.5, 10, 10), math.pi * 1.15, math.pi * .7, false, Paint()..style = PaintingStyle.stroke..strokeWidth = .4..color = Colors.black54);
+      c.drawLine(Offset(x + 6.5, r.bottom - .6), Offset(x + 9.5, r.top + 1.6), Paint()..strokeWidth = .6..color = const Color(0xFF8A1A10));
+    }
+    // perillas de volumen y tomas
+    _knob(c, const Offset(21, 76), 3.4);
+    _knob(c, const Offset(31, 76), 3.4);
+    for (final y in [70.0, 78.0]) {
+      c.drawCircle(Offset(79, y), 2.3, Paint()..color = const Color(0xFF1B1B1D));
+      c.drawCircle(Offset(79, y), 1.1, Paint()..color = const Color(0xFF7A7A80));
+    }
+    _text(c, 'FOUR TRACK STEREOPHONIC', const Offset(50, 85.2), 2.4, const Color(0xFF4A4741));
   }
 
   void _eq(Canvas c) {
