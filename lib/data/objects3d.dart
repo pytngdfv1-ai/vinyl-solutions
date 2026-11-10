@@ -211,6 +211,29 @@ class Objects3D {
     return rec.endRecording().toImage(w.round(), h.round());
   }
 
+  /// Imágenes para el visor 3D (usa lo generado si existe; si no, las arma al vuelo).
+  static Future<ui.Image?> loadImage(String? url, {int width = 700}) => _image(url, width: width);
+
+  static Future<ui.Image> backImage(Vinyl v, {required bool tape}) async {
+    final gen = pathOf(v.id, tape ? 'back_tape' : 'back_disc');
+    if (gen != null) {
+      final im = await _image(gen, width: 700);
+      if (im != null) return im;
+    }
+    final cover = await _image(v.coverUrl);
+    final real = await _image(backCoverOf(v));
+    return _back(v, cover, real, tape ? 460 : 560, tape ? 730 : 560);
+  }
+
+  static Future<ui.Image> labelImage(Vinyl v, {required bool tape}) async {
+    final gen = pathOf(v.id, tape ? 'label_tape' : 'label_disc');
+    if (gen != null) {
+      final im = await _image(gen, width: tape ? 520 : 360);
+      if (im != null) return im;
+    }
+    return tape ? _labelTape(v, 520, 300) : _labelDisc(v, await _image(v.coverUrl), 360);
+  }
+
   static Future<Uint8List> _jpg(ui.Image im) async {
     final bd = (await im.toByteData(format: ui.ImageByteFormat.rawRgba))!;
     return compute(_encodeJpg, (bd.buffer.asUint8List(), im.width, im.height));
