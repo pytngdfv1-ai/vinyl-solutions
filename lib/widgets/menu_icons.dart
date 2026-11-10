@@ -2,21 +2,31 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'spin_model.dart';
+
 enum MenuIconKind { turntable, deck, dj, reel, equalizer, gear, covers, search }
 
 /// Icono 3D del carrusel principal: objeto dibujado con volumen, luz y sombra, sin recuadro.
 class MenuIconCard extends StatelessWidget {
-  const MenuIconCard({super.key, required this.kind, required this.label, this.sub});
+  const MenuIconCard({super.key, required this.kind, required this.label, this.sub, this.model, this.front = false});
 
   final MenuIconKind kind;
   final String label;
   final String? sub;
 
+  /// Carpeta de assets/models3d/ con el objeto 3D girable (si no hay, se usa el dibujo).
+  final String? model;
+  final bool front;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Expanded(child: CustomPaint(painter: _IconPainter(kind), size: Size.infinite)),
+        Expanded(
+          child: model != null
+              ? SpinModel(folder: model!, enabled: front)
+              : CustomPaint(painter: _IconPainter(kind), size: Size.infinite),
+        ),
         const SizedBox(height: 6),
         Text(label,
             maxLines: 2,

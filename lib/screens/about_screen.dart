@@ -65,6 +65,13 @@ class _AboutScreenState extends State<AboutScreen> {
                 children: [
                   _header(),
                   const SizedBox(height: 18),
+                  const Text(
+                    'Modelos 3D (Sketchfab): DJ Mixer Lowpoly por gusnk (CC-BY 4.0); Audio Cassette Tape por kaleidagon (CC-BY 4.0); '
+                    'Scan of Vinyl records in box crate por Ellipsoid (CC-BY 4.0); Melodia reel-to-reel por Museum of Engineering and Technology, Krakow (CC-BY-NC-SA 4.0); '
+                    'Cassette Player por Prince Obrymec; Technics tocadiscos.',
+                    style: TextStyle(color: _muted, fontSize: 11),
+                  ),
+                  const SizedBox(height: 18),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,

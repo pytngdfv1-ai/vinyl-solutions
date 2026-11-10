@@ -111,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
+    const models3d = ['technics', 'cassette_player', 'dj', 'melodia', 'crate'];
     return Container(
       decoration: const BoxDecoration(
         gradient: RadialGradient(
@@ -125,6 +126,12 @@ class _HomeScreenState extends State<HomeScreen> {
         gap: 1.7,
         scale: 0.92,
         itemBuilder: (_, i) => MenuIconCard(kind: items[i].$3, label: items[i].$1),
+        frontAwareBuilder: (_, i, isFront) => MenuIconCard(
+          kind: items[i].$3,
+          label: items[i].$1,
+          model: i < models3d.length ? models3d[i] : null,
+          front: isFront,
+        ),
         onFront: tool,
         caption: (i) => (items[i].$1, items[i].$2),
       ),
