@@ -67,12 +67,12 @@ class _AboutScreenState extends State<AboutScreen> {
                   const SizedBox(height: 18),
                   const Text(
                     'Modelos 3D (Sketchfab): '
+                    'Tocadiscos Technics, por Roberto Domínguez (CC-BY 4.0); '
+                    'Melodia reel-to-reel tape recorder, por Museum of Engineering and Technology, Krakow (CC-BY-NC-SA 4.0); '
+                    'Scan of Vinyl records in box crate, por Ellipsoid (CC-BY 4.0); '
                     'Audio Cassette Tape With Box Kitedit, por kaleidagon (CC-BY 4.0), sketchfab.com/kaleidagon; '
                     'DJ Mixer Lowpoly, por gusnk (CC-BY 4.0); '
-                    'Scan of Vinyl records in box crate, por Ellipsoid (CC-BY 4.0); '
-                    'Melodia reel-to-reel tape recorder, por Museum of Engineering and Technology, Krakow (CC-BY-NC-SA 4.0); '
-                    'Cassette Player, por Prince Obrymec (licencia estándar de Sketchfab); '
-                    'Techni-cs tocadiscos (Sketchfab).',
+                    'Cassette Player, por Console Art Cybernetic (licencia Free Standard de Sketchfab, sin redistribución).',
                     style: TextStyle(color: _muted, fontSize: 11),
                   ),
                   const SizedBox(height: 18),

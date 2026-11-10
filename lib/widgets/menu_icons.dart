@@ -431,30 +431,33 @@ class _IconPainter extends CustomPainter {
   }
 
   void _eq(Canvas c) {
-    _ground(c, 50, 84, 44, 6);
-    _box(c, const Rect.fromLTWH(6, 24, 88, 52), 9, const Color(0xFF2C2C34), rad: 5);
-    // luces superiores (analizador)
-    for (var i = 0; i < 7; i++) {
-      final h = [3, 5, 4, 7, 5, 6, 3][i].toDouble();
-      for (var k = 0; k < 7; k++) {
-        final on = k < h;
-        c.drawRect(Rect.fromLTWH(14 + i * 11.0, 28 + (6 - k) * 2.6, 7.6, 1.9), Paint()..color = on ? (k > 5 ? const Color(0xFFE0453A) : const Color(0xFF42C26B)) : const Color(0xFF1B1B20));
-      }
+    _ground(c, 50, 86, 44, 6);
+    const silver = Color(0xFFB9BCC2);
+    _box(c, const Rect.fromLTWH(6, 18, 88, 62), 8, silver, rad: 5);
+    final pr = RRect.fromRectAndRadius(const Rect.fromLTWH(6, 18, 88, 62), const Radius.circular(5));
+    c.drawRRect(pr, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66FFFFFF), Color(0x00FFFFFF), Color(0x33000000)]).createShader(pr.outerRect));
+    // LED de encendido
+    c.drawCircle(const Offset(13, 24), 1.8, Paint()..color = const Color(0xFF45E08A));
+    c.drawCircle(const Offset(13, 24), 3.4, Paint()..color = const Color(0x5545E08A));
+    // medidor
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(60, 21, 28, 6), const Radius.circular(2)), Paint()..color = const Color(0xFF14161C));
+    for (var i = 0; i < 9; i++) {
+      c.drawRect(Rect.fromLTWH(62 + i * 2.8, 22.4, 2, 3.2), Paint()..color = i < 6 ? const Color(0xFF45E08A) : (i < 8 ? const Color(0xFFE6C34A) : const Color(0xFFE0453A)));
     }
-    // deslizadores
-    const ys = [.55, .3, .7, .2, .5, .8, .4];
-    for (var i = 0; i < 7; i++) {
-      final x = 18.0 + i * 11;
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 1, 50, 2, 20), const Radius.circular(1)), Paint()..color = Colors.black);
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 1, 50, 2, 20), const Radius.circular(1)), Paint()..style = PaintingStyle.stroke..strokeWidth = .4..color = Colors.white24);
-      final y = 50 + 20 * ys[i];
-      final r = Rect.fromLTWH(x - 4.2, y - 2.6, 8.4, 5.2);
-      c.drawRRect(RRect.fromRectAndRadius(r.translate(0, 1), const Radius.circular(1.4)), Paint()..color = Colors.black54);
-      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.4)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_l(_gold, .5), _gold, _d(_gold, .5)]).createShader(r));
-      for (final dy in [-1.4, 0.0, 1.4]) {
-        c.drawLine(Offset(x - 3.2, y + dy), Offset(x + 3.2, y + dy), Paint()..strokeWidth = .4..color = Colors.black54);
+    // 5 deslizadores con LED
+    const ys = [.35, .6, .45, .25, .55];
+    for (var i = 0; i < 5; i++) {
+      final x = 18.0 + i * 16;
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x - 1.2, 36, 2.4, 32), const Radius.circular(1.2)), Paint()..color = const Color(0xFF101116));
+      for (var k = 0; k < 7; k++) {
+        c.drawLine(Offset(x - 5.5, 36 + k * 32 / 6), Offset(x - 3.6, 36 + k * 32 / 6), Paint()..strokeWidth = .5..color = Colors.black45);
       }
-      c.drawLine(Offset(x - 3.2, y - 2.3), Offset(x + 3.2, y - 2.3), Paint()..strokeWidth = .5..color = Colors.white60);
+      final y = 36 + 32 * ys[i];
+      final r = Rect.fromLTWH(x - 5, y - 3, 10, 6);
+      c.drawRRect(RRect.fromRectAndRadius(r.translate(0, 1.2), const Radius.circular(1.6)), Paint()..color = Colors.black54);
+      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(1.6)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2F3F5), Color(0xFF9EA2AA), Color(0xFF6E727A)]).createShader(r));
+      c.drawLine(Offset(x - 4, y), Offset(x + 4, y), Paint()..strokeWidth = .6..color = Colors.black54);
+      c.drawCircle(Offset(x, 73), 1.5, Paint()..color = const Color(0xFF45E08A));
     }
   }
 
