@@ -17,6 +17,7 @@ class Ring360 extends StatefulWidget {
     this.initial = 0,
     this.gap = 1.0,
     this.scale = 1.0,
+    this.frontAwareBuilder,
   });
 
   final int count;
@@ -34,6 +35,9 @@ class Ring360 extends StatefulWidget {
   /// Separación horizontal entre tarjetas (1 = normal) y tamaño de cada una (1 = normal).
   final double gap;
   final double scale;
+
+  /// Como [itemBuilder], pero también dice si la tarjeta está al frente (si se da, reemplaza a [itemBuilder]).
+  final Widget Function(BuildContext context, int index, bool isFront)? frontAwareBuilder;
 
   @override
   State<Ring360> createState() => _Ring360State();
@@ -162,7 +166,9 @@ class _Ring360State extends State<Ring360> with SingleTickerProviderStateMixin {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    widget.itemBuilder(context, e.i),
+                    widget.frontAwareBuilder != null
+                        ? widget.frontAwareBuilder!(context, e.i, e.i == front)
+                        : widget.itemBuilder(context, e.i),
                     IgnorePointer(
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
