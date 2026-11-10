@@ -1,3 +1,4 @@
+import 'data/objects3d.dart';
 import 'data/equalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   await Discogs.load();
   await BookletLite.load();
   await KoofrAccounts.load();
+  await Objects3D.load();
   await Playlists.instance.load();
   try {
     await AppAudio.init();
@@ -37,7 +39,7 @@ Future<void> main() async {
   // Android 13+: permiso para mostrar los controles en la notificación.
   Permission.notification.request();
   // Sincroniza las nubes al abrir (en segundo plano).
-  LibrarySync.syncAll(store);
+  LibrarySync.syncAll(store).whenComplete(() => Objects3D.sync(store.items));
 }
 
 class VinylApp extends StatelessWidget {

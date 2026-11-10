@@ -15,6 +15,7 @@ import '../data/ui_settings.dart';
 import 'koofr_screen.dart';
 import 'local_screen.dart';
 import 'library_actions.dart';
+import 'object_viewer_screen.dart';
 
 enum _Filter { all, owned }
 
@@ -72,7 +73,7 @@ class _CrateScreenState extends State<CrateScreen> {
     }
   }
 
-  Future<void> _openSettings() => showLibrarySettings(context);
+  Future<void> _openSettings() => showLibrarySettings(context, store: widget.store);
 
   Future<void> _confirmClear() => confirmClearLibrary(context, widget.store);
 
@@ -132,6 +133,35 @@ class _CrateScreenState extends State<CrateScreen> {
           onTap: () => pick(g),
         ),
     ];
+  }
+
+  Future<void> _longPress(Vinyl v) async {
+    final act = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.view_in_ar),
+              title: const Text('Ver objeto (dar vuelta)'),
+              onTap: () => Navigator.pop(ctx, 'view'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Borrar de la biblioteca'),
+              onTap: () => Navigator.pop(ctx, 'del'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || act == null) return;
+    if (act == 'view') {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ObjectViewerScreen(vinyl: v)));
+    } else {
+      _confirmDelete(v);
+    }
   }
 
   @override
@@ -270,14 +300,14 @@ class _CrateScreenState extends State<CrateScreen> {
                               ? ([...filtered]..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase())))
                               : [for (final v in items) if (!v.isDivider) v],
                           onPick: _open,
-                          onLongPress: _confirmDelete,
+                          onLongPress: _longPress,
                         )
                       : CrateView(
                           key: ValueKey('$_filter|$_genre|$_lib'),
                           emptyText: 'No hay nada en "${widget.title}"',
                           items: items,
                           onPick: _open,
-                          onLongPress: _confirmDelete,
+                          onLongPress: _longPress,
                         ),
                 ),
               ),
