@@ -105,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
         case 5:
           _push(SearchScreen(store: widget.store));
         case 6:
-          showLibrarySettings(context);
+          showLibrarySettings(context, store: widget.store);
         default:
           _push(const EqualizerScreen());
       }
@@ -208,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     case 'backup':
                       _push(BackupScreen(store: widget.store));
                     case 'settings':
-                      showLibrarySettings(context);
+                      showLibrarySettings(context, store: widget.store);
                     case 'clear':
                       confirmClearLibrary(context, widget.store);
                   }

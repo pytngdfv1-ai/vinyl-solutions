@@ -311,7 +311,7 @@ class KoofrClient {
       final items = await browse(segs);
       var has = items.any((e) => !e.isDir && _isAudio(e.name));
       final kids = <(List<String>, bool, List<List<String>>)>[];
-      for (final e in items.where((e) => e.isDir)) {
+      for (final e in items.where((e) => e.isDir && e.name != '_3d')) {
         final cs = [...segs, e.name];
         final r = await walk(cs, depth + 1);
         kids.add((cs, r.$1, r.$2));
@@ -534,6 +534,7 @@ class KoofrClient {
       if (_dirs >= _maxDirs) return;
       // Carpeta de copias duplicadas apartadas: no es música de la biblioteca.
       if (names.isEmpty && group == null && d.name == '_duplicados') continue;
+      if (d.name == '_3d') continue;
       onProgress?.call(d.name);
       final sub = await _list(d.uri);
       if (split && names.isEmpty && group == null) {

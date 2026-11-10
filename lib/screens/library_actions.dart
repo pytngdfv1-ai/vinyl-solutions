@@ -12,6 +12,7 @@ import '../data/play_mode.dart';
 import 'reel_screen.dart';
 import 'cloud_explorer_screen.dart';
 import 'stage_screen.dart';
+import 'objects3d_screen.dart';
 
 /// Abre la pantalla del disco (tocadisco, deck o cinta abierta, según el reproductor elegido).
 Future<void> openStage(BuildContext context, VinylStore store, Vinyl v) {
@@ -52,7 +53,7 @@ Future<void> addDisc(BuildContext context, VinylStore store) async {
   if (r != null) await store.add(artist: r.$1, title: r.$2, year: r.$3);
 }
 
-Future<void> showLibrarySettings(BuildContext context) async {
+Future<void> showLibrarySettings(BuildContext context, {VinylStore? store}) async {
   var value = LibrarySettings.minTracks.toDouble();
   var lite = BookletLite.auto;
   var beside = BookletLite.beside;
@@ -80,6 +81,15 @@ Future<void> showLibrarySettings(BuildContext context) async {
               divisions: 14,
               label: '${value.round()}',
               onChanged: (v) => setLocal(() => value = v),
+            ),
+            if (store != null)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.view_in_ar),
+              title: const Text('Objetos 3D'),
+              subtitle: const Text('Elige discos y cassettes: trasera y etiqueta', style: TextStyle(fontSize: 12)),
+              onTap: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => Objects3DScreen(store: store!))),
             ),
             ListTile(
               dense: true,
