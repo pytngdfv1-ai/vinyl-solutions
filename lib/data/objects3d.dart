@@ -215,7 +215,7 @@ class Objects3D {
   static Future<ui.Image?> loadImage(String? url, {int width = 700}) => _image(url, width: width);
 
   static Future<ui.Image> backImage(Vinyl v, {required bool tape}) async {
-    final gen = pathOf(v.id, tape ? 'back_tape' : 'back_disc');
+    final gen = backCoverOf(v) != null ? null : pathOf(v.id, tape ? 'back_tape' : 'back_disc');
     if (gen != null) {
       final im = await _image(gen, width: 700);
       if (im != null) return im;
