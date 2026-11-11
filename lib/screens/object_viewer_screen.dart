@@ -24,6 +24,9 @@ class _ObjectViewerScreenState extends State<ObjectViewerScreen> with TickerProv
   double _yaw = 0, _pitch = .18;
   double _y0 = 0, _y1 = 0, _p0 = 0;
   bool _pulled = false;
+  double _zoom = 1, _z0 = 1;
+  Offset _pan = Offset.zero;
+  bool _rotated = false;
 
   ui.Image? _front, _back, _label, _discFace;
   bool _ready = false;
@@ -144,12 +147,34 @@ class _ObjectViewerScreenState extends State<ObjectViewerScreen> with TickerProv
                     animation: _out,
                     builder: (_, __) => GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onPanStart: (_) => _snap.stop(),
-                      onPanUpdate: (d) => setState(() {
-                        _yaw += d.delta.dx * .012;
-                        _pitch = (_pitch + d.delta.dy * .008).clamp(-.5, .6);
+                      onScaleStart: (_) {
+                        _snap.stop();
+                        _z0 = _zoom;
+                        _rotated = false;
+                      },
+                      onScaleUpdate: (d) => setState(() {
+                        if (d.pointerCount >= 2) {
+                          _zoom = (_z0 * d.scale).clamp(.8, 4.0);
+                          _pan += d.focalPointDelta;
+                        } else if (_zoom <= 1.05) {
+                          _rotated = true;
+                          _yaw += d.focalPointDelta.dx * .012;
+                          _pitch = (_pitch + d.focalPointDelta.dy * .008).clamp(-.5, .6);
+                        } else {
+                          _pan += d.focalPointDelta;
+                        }
                       }),
-                      onPanEnd: (_) => _goTo((_yaw / math.pi).round() * math.pi),
+                      onScaleEnd: (_) {
+                        if (_zoom < 1) {
+                          _zoom = 1;
+                          _pan = Offset.zero;
+                        }
+                        if (_rotated) _goTo((_yaw / math.pi).round() * math.pi);
+                      },
+                      onDoubleTap: () => setState(() {
+                        _zoom = _zoom > 1.2 ? 1 : 2;
+                        _pan = Offset.zero;
+                      }),
                       onTap: _flipHalf,
                       child: SizedBox.expand(
                         child: CustomPaint(
@@ -157,7 +182,8 @@ class _ObjectViewerScreenState extends State<ObjectViewerScreen> with TickerProv
                             _scene(o),
                             _yaw,
                             _pitch,
-                            scale: _tape ? .22 : .2,
+                            scale: (_tape ? .3 : .27) * _zoom,
+                            pan: _pan,
                             shift: _tape ? Offset(0, .7 * o) : Offset(-.75 * o, 0),
                           ),
                         ),

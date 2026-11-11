@@ -75,10 +75,11 @@ List<Face3> disc3(V3 c, double r, double t, ui.Image? face, {int n = 44, Color s
 }
 
 class Scene3DPainter extends CustomPainter {
-  Scene3DPainter(this.faces, this.yaw, this.pitch, {this.scale = .3, this.shift = Offset.zero});
+  Scene3DPainter(this.faces, this.yaw, this.pitch, {this.scale = .3, this.shift = Offset.zero, this.pan = Offset.zero});
   final List<Face3> faces;
   final double yaw, pitch, scale;
   final Offset shift;
+  final Offset pan; // desplazamiento en píxeles
 
   static const _cam = 4.5;
 
@@ -94,12 +95,12 @@ class Scene3DPainter extends CustomPainter {
     final k = size.shortestSide * scale;
     Offset proj(V3 p) {
       final s = _cam / (_cam + p.z);
-      return Offset(size.width / 2 + shift.dx * k + p.x * s * k, size.height / 2 + shift.dy * k + p.y * s * k);
+      return Offset(size.width / 2 + pan.dx + shift.dx * k + p.x * s * k, size.height / 2 + pan.dy + shift.dy * k + p.y * s * k);
     }
 
     // sombra
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(size.width / 2, size.height * .5 + k * 1.25), width: k * 2.6, height: k * .3),
+      Rect.fromCenter(center: Offset(size.width / 2 + pan.dx, size.height * .5 + pan.dy + k * 1.25), width: k * 2.6, height: k * .3),
       Paint()
         ..color = const Color(0x66000000)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
