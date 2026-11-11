@@ -25,6 +25,7 @@ class CrateScreen extends StatefulWidget {
     required this.store,
     required this.cajon,
     required this.title,
+    this.focusId,
   });
 
   final VinylStore store;
@@ -32,6 +33,9 @@ class CrateScreen extends StatefulWidget {
   /// Cajón (tipo + idioma) y su título.
   final Cajon cajon;
   final String title;
+
+  /// Disco a mostrar al abrir (viene del buscador).
+  final String? focusId;
 
   @override
   State<CrateScreen> createState() => _CrateScreenState();
@@ -296,6 +300,7 @@ class _CrateScreenState extends State<CrateScreen> {
                       ? LibraryRing(
                           key: ValueKey('ring|$_filter|$_genre|$_lib'),
                           emptyText: 'No hay nada en "${widget.title}"',
+                          focusId: widget.focusId,
                           items: widget.cajon.kind == CajonKind.covers
                               ? ([...filtered]..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase())))
                               : [for (final v in items) if (!v.isDivider) v],
@@ -305,6 +310,7 @@ class _CrateScreenState extends State<CrateScreen> {
                       : CrateView(
                           key: ValueKey('$_filter|$_genre|$_lib'),
                           emptyText: 'No hay nada en "${widget.title}"',
+                          focusId: widget.focusId,
                           items: items,
                           onPick: _open,
                           onLongPress: _longPress,
