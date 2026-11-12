@@ -124,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
         count: items.length,
         aspect: 0.9,
         gap: 1.7,
-        scale: 0.92,
+        scale: 1.1,
         itemBuilder: (_, i) => MenuIconCard(kind: items[i].$3, label: items[i].$1),
         frontAwareBuilder: (_, i, isFront) => MenuIconCard(
           kind: items[i].$3,
