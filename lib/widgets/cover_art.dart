@@ -40,6 +40,7 @@ class _CachedNet extends StatefulWidget {
 class _CachedNetState extends State<_CachedNet> {
   File? _file;
   bool _failed = false;
+  int _retries = 0;
 
   @override
   void initState() {
@@ -53,6 +54,7 @@ class _CachedNetState extends State<_CachedNet> {
     if (old.url != widget.url) {
       _file = null;
       _failed = false;
+      _retries = 0;
       _resolve();
     }
   }
@@ -65,6 +67,11 @@ class _CachedNetState extends State<_CachedNet> {
       _file = f;
       _failed = f == null;
     });
+    if (f == null && _retries < 3) {
+      _retries++;
+      await Future<void>.delayed(Duration(seconds: 3 * _retries));
+      if (mounted && url == widget.url && _file == null) _resolve();
+    }
   }
 
   @override
