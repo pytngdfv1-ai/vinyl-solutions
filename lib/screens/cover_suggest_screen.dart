@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/cover_lookup.dart';
 import '../data/studio_save.dart';
@@ -26,6 +27,8 @@ class _CoverSuggestScreenState extends State<CoverSuggestScreen> {
   final _found = <String, String?>{}; // id -> url sugerida (null = no hay)
   final _searching = <String>{};
   final _saving = <String>{};
+  final _err = <String, String>{}; // id -> motivo del último error
+  Set<String> _done = {}; // ya guardadas en su carpeta (persistente)
   String _status = '';
   bool _all = false;
 
@@ -34,8 +37,25 @@ class _CoverSuggestScreenState extends State<CoverSuggestScreen> {
 
   List<Vinyl> get _list => [
         for (final v in widget.store.items)
-          if (v.owned && v.trackUrls.isNotEmpty && !_skipped.contains(v.id) && (v.coverUrl == null || _inCache(v.coverUrl))) v,
+          if (v.owned && v.trackUrls.isNotEmpty && !_skipped.contains(v.id) && !_done.contains(v.id) && (v.coverUrl == null || _inCache(v.coverUrl))) v,
       ];
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      _done = (p.getStringList('cover_saved_ids') ?? const []).toSet();
+      if (mounted) setState(() {});
+    }).catchError((_) {});
+  }
+
+  Future<void> _markDone(String id) async {
+    _done.add(id);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList('cover_saved_ids', _done.toList());
+    } catch (_) {}
+  }
 
   String? _sug(Vinyl v) => v.coverUrl ?? _found[v.id];
 
@@ -67,15 +87,26 @@ class _CoverSuggestScreenState extends State<CoverSuggestScreen> {
 
   Future<bool> _save(Vinyl v) async {
     final url = _sug(v);
-    if (url == null) return false;
+    if (url == null) {
+      _err[v.id] = 'Sin portada para guardar';
+      return false;
+    }
     _saving.add(v.id);
+    _err.remove(v.id);
     if (mounted) setState(() {});
     try {
-      final b = await _bytes(url);
-      if (b == null) return false;
-      await StudioSave.image(widget.store, v, b, label: 'Portada', type: 'front', asCover: true);
-      return true;
-    } catch (_) {
+      for (var n = 0; n < 3; n++) {
+        try {
+          final b = await _bytes(url);
+          if (b == null) throw Exception('No se pudo leer la imagen');
+          await StudioSave.image(widget.store, v, b, label: 'Portada', type: 'front', asCover: true);
+          await _markDone(v.id);
+          return true;
+        } catch (e) {
+          _err[v.id] = '$e'.replaceFirst('Exception: ', '').replaceFirst('KoofrException: ', '');
+          if (n < 2) await Future<void>.delayed(Duration(seconds: 2 * (n + 1)));
+        }
+      }
       return false;
     } finally {
       _saving.remove(v.id);
@@ -94,6 +125,7 @@ class _CoverSuggestScreenState extends State<CoverSuggestScreen> {
       if (!mounted) return;
       setState(() => _status = 'Guardando ${i + 1}/${todo.length}…');
       (await _save(todo[i])) ? ok++ : fail++;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
     }
     if (mounted) {
       setState(() {
@@ -144,19 +176,18 @@ class _CoverSuggestScreenState extends State<CoverSuggestScreen> {
                                   : buildCoverImage(u, cacheWidth: 150, fallback: const ColoredBox(color: Color(0xFF222226))),
                             ),
                             title: Text(v.single && v.tracks.isNotEmpty ? v.tracks.first : v.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(v.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: _err[v.id] != null
+                                ? Text('${v.artist} · ${_err[v.id]}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFE0453A), fontSize: 12))
+                                : Text(v.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
                             trailing: busy
                                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                                 : Row(mainAxisSize: MainAxisSize.min, children: [
                                     IconButton(
-                                      tooltip: 'Guardar en la carpeta',
-                                      icon: const Icon(Icons.check_circle_outline),
+                                      tooltip: _err[v.id] != null ? 'Reintentar' : 'Guardar en la carpeta',
+                                      icon: Icon(_err[v.id] != null ? Icons.refresh : Icons.check_circle_outline),
                                       onPressed: u == null || _all
                                           ? null
-                                          : () async {
-                                              final ok = await _save(v);
-                                              if (!ok && mounted) setState(() => _status = 'No se pudo guardar "${v.title}".');
-                                            },
+                                          : () => _save(v),
                                     ),
                                     IconButton(
                                       tooltip: 'Omitir',
