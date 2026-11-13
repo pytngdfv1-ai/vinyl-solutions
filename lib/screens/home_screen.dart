@@ -153,15 +153,19 @@ class _HomeScreenState extends State<HomeScreen> {
           appBar: AppBar(
             backgroundColor: AppColors.ink,
             title: const Text('Mi Biblioteca'),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(2),
-              child: ValueListenableBuilder<String?>(
-                valueListenable: LibrarySync.busy,
-                builder: (_, m, __) =>
-                    m == null ? const SizedBox(height: 2) : const LinearProgressIndicator(minHeight: 2),
-              ),
-            ),
             actions: [
+              ValueListenableBuilder<String?>(
+                valueListenable: LibrarySync.busy,
+                builder: (_, m, __) => m == null
+                    ? const SizedBox.shrink()
+                    : Tooltip(
+                        message: m,
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                        ),
+                      ),
+              ),
               ValueListenableBuilder<bool>(
                 valueListenable: UiSettings.homeRing,
                 builder: (_, ring, __) => IconButton(
