@@ -72,7 +72,9 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
+          retention-days: 1
           name: logs
           path: |
             analyze.log
@@ -80,7 +82,9 @@ jobs:
             sign.log
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
+          retention-days: 1
           name: mi-biblioteca-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
