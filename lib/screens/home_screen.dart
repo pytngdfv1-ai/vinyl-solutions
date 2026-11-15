@@ -128,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
         count: items.length,
         aspect: 0.9,
         gap: 1.7,
-        scale: 1.1,
+        scale: 2.2,
         itemBuilder: (_, i) => MenuIconCard(kind: items[i].$3, label: items[i].$1),
         frontAwareBuilder: (_, i, isFront) => MenuIconCard(
           kind: items[i].$3,
@@ -250,10 +250,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       GridView.count(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
+                        crossAxisCount: 1,
                         crossAxisSpacing: 14,
-                        mainAxisSpacing: 14,
-                        childAspectRatio: 0.82,
+                        mainAxisSpacing: 18,
+                        childAspectRatio: 1.05,
                         children: [
                           for (var i = 0; i < _menuItems.length; i++)
                             GestureDetector(
@@ -270,40 +270,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                         ],
                       ),
-                      if (cajones.isNotEmpty) ...[
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(2, 22, 2, 10),
-                          child: Text('Bibliotecas', style: TextStyle(color: Colors.white70, fontSize: 14, letterSpacing: 1)),
-                        ),
-                        GridView.count(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 20,
-                          childAspectRatio: 0.92,
-                  children: [
-                    for (final c in cajones)
-                      if (c.kind == CajonKind.covers || c.kind == CajonKind.singles)
-                        _CabinetTile(
-                          label: c.name,
-                          covers: all.where(c.matches).toList()
-                            ..sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase())),
-                          onTap: () => _openCajon(c),
-                          onLongPress: () => _rename(c),
-                        )
-                      else
-                        _CrateTile(
-                          label: c.name,
-                          count: all.where(c.matches).length,
-                          singles: c.kind == CajonKind.singles,
-                          covers: all.where(c.matches).toList(),
-                          onTap: () => _openCajon(c),
-                          onLongPress: () => _rename(c),
-                        ),
-                  ],
-                        ),
-                      ],
                     ],
                   ),
           ),
