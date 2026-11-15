@@ -79,39 +79,43 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Menú principal en anillo 360°: solo iconos 3D.
-  Widget _ring(List<Cajon> cajones, List<Vinyl> all) {
-    const items = <(String, String, MenuIconKind)>[
-      ('Tocadiscos', 'Álbumes y sueltos en disco', MenuIconKind.turntable),
-      ('Deck de cassettes', 'Álbumes y sueltos en cassette', MenuIconKind.deck),
-      ('Bandejas DJ', 'Mezcla tus playlists', MenuIconKind.dj),
-      ('Cinta abierta', 'Reproduce todo', MenuIconKind.reel),
-      ('Buscador de portadas', 'Cover Studio', MenuIconKind.covers),
-      ('Buscador de temas y álbumes', 'Busca en tu biblioteca', MenuIconKind.search),
-      ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
-      ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
-    ];
-    void tool(int i) {
-      switch (i) {
-        case 0:
-          _push(ModeScreen(store: widget.store, mode: PlayMode.disc));
-        case 1:
-          _push(ModeScreen(store: widget.store, mode: PlayMode.cassette));
-        case 2:
-          _push(const PlaylistsScreen());
-        case 3:
-          _push(ModeScreen(store: widget.store, mode: PlayMode.reel));
-        case 4:
-          _push(CoverStudioScreen(store: widget.store));
-        case 5:
-          _push(SearchScreen(store: widget.store));
-        case 6:
-          showLibrarySettings(context, store: widget.store);
-        default:
-          _push(const EqualizerScreen());
-      }
+  static const _menuItems = <(String, String, MenuIconKind)>[
+    ('Tocadiscos', 'Álbumes y sueltos en disco', MenuIconKind.turntable),
+    ('Deck de cassettes', 'Álbumes y sueltos en cassette', MenuIconKind.deck),
+    ('Bandejas DJ', 'Mezcla tus playlists', MenuIconKind.dj),
+    ('Cinta abierta', 'Reproduce todo', MenuIconKind.reel),
+    ('Buscador de portadas', 'Cover Studio', MenuIconKind.covers),
+    ('Buscador de temas y álbumes', 'Busca en tu biblioteca', MenuIconKind.search),
+    ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
+    ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
+  ];
+  void _tool(int i) {
+    switch (i) {
+      case 0:
+        _push(ModeScreen(store: widget.store, mode: PlayMode.disc));
+      case 1:
+        _push(ModeScreen(store: widget.store, mode: PlayMode.cassette));
+      case 2:
+        _push(const PlaylistsScreen());
+      case 3:
+        _push(ModeScreen(store: widget.store, mode: PlayMode.reel));
+      case 4:
+        _push(CoverStudioScreen(store: widget.store));
+      case 5:
+        _push(SearchScreen(store: widget.store));
+      case 6:
+        showLibrarySettings(context, store: widget.store);
+      default:
+        _push(const EqualizerScreen());
     }
+  }
 
-    const models3d = ['technics', 'cassette_player', 'dj', 'melodia', 'crate'];
+  static const _models3d = ['technics', 'cassette_player', 'dj', 'melodia', 'crate'];
+
+  Widget _ring(List<Cajon> cajones, List<Vinyl> all) {
+    const items = _menuItems;
+    final tool = _tool;
+    const models3d = _models3d;
     return Container(
       decoration: const BoxDecoration(
         gradient: RadialGradient(
@@ -236,25 +240,48 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          body: cajones.isEmpty && !UiSettings.homeRing.value
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(
-                      'Aún no hay bibliotecas\nToca + y conecta Koofr o elige una carpeta',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                  ),
-                )
-              : ValueListenableBuilder<bool>(
-                  valueListenable: UiSettings.homeRing,
-                  builder: (context, ring, _) => ring ? _ring(cajones, all) : GridView.count(
-                  crossAxisCount: 2,
-                  padding: const EdgeInsets.all(16),
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 20,
-                  childAspectRatio: 0.92,
+          body: ValueListenableBuilder<bool>(
+            valueListenable: UiSettings.homeRing,
+            builder: (context, ring, _) => ring
+                ? _ring(cajones, all)
+                : ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 14,
+                        mainAxisSpacing: 14,
+                        childAspectRatio: 0.82,
+                        children: [
+                          for (var i = 0; i < _menuItems.length; i++)
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _tool(i),
+                              child: IgnorePointer(
+                                child: MenuIconCard(
+                                  kind: _menuItems[i].$3,
+                                  label: _menuItems[i].$1,
+                                  model: i < _models3d.length ? _models3d[i] : null,
+                                  front: false,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (cajones.isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(2, 22, 2, 10),
+                          child: Text('Bibliotecas', style: TextStyle(color: Colors.white70, fontSize: 14, letterSpacing: 1)),
+                        ),
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 20,
+                          childAspectRatio: 0.92,
                   children: [
                     for (final c in cajones)
                       if (c.kind == CajonKind.covers || c.kind == CajonKind.singles)
@@ -275,7 +302,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           onLongPress: () => _rename(c),
                         ),
                   ],
-                )),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
           bottomNavigationBar: ValueListenableBuilder<Vinyl?>(
             valueListenable: PlayerService.instance.nowPlaying,
             builder: (_, v, __) => v == null
