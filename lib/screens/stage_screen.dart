@@ -32,6 +32,7 @@ import '../widgets/turntable.dart';
 import '../theme.dart';
 import '../widgets/cover_tint.dart';
 import 'booklet_screen.dart';
+import 'player3d_screen.dart';
 import 'lyrics_sheet.dart';
 import 'move_dialog.dart';
 
@@ -416,6 +417,11 @@ class _StageScreenState extends State<StageScreen> {
                     onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
                   ),
                   const Spacer(),
+                  IconButton(
+                    tooltip: 'Vista 3D',
+                    icon: const Icon(Icons.view_in_ar),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Player3DScreen(vinyl: v))),
+                  ),
                   if (v.hasBooklet)
                     IconButton(
                       tooltip: 'Libreto',
