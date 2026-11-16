@@ -168,8 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
         frontAwareBuilder: (_, i, isFront) => MenuIconCard(
           kind: items[i].$3,
           label: items[i].$1,
-          // Sin modelos 3D girables: se usan los iconos dibujados.
-          model: null,
+          model: i < models3d.length ? models3d[i] : null,
           front: isFront,
         ),
         onFront: tool,
