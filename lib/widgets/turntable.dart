@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import '../data/ui_settings.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
@@ -333,10 +335,10 @@ class _DiscPainter extends CustomPainter {
     canvas.drawRRect(
       base,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF3A2A1E), Color(0xFF241A13), Color(0xFF2E2118)],
+          colors: UiSettings.plinthColors,
         ).createShader(Offset.zero & size),
     );
     canvas.save();
