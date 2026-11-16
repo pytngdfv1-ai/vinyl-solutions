@@ -9,6 +9,10 @@ import 'fetch_bytes.dart';
 class CoverColor {
   static final Map<String, Color?> _cache = {};
 
+  /// Color ya calculado (sin esperar), o null si aún no se conoce.
+  static Color? peek(String? url) => url == null ? null : _cache[url];
+  static List<Color>? peekEdges(String? url) => url == null ? null : _edgeCache[url];
+
   static Future<Color?> of(String? url) async {
     if (url == null) return null;
     if (_cache.containsKey(url)) return _cache[url];

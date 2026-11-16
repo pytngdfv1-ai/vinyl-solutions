@@ -45,17 +45,18 @@ class _CachedNetState extends State<_CachedNet> {
   @override
   void initState() {
     super.initState();
-    _resolve();
+    _file = ThumbCache.peek(widget.url);
+    if (_file == null) _resolve();
   }
 
   @override
   void didUpdateWidget(covariant _CachedNet old) {
     super.didUpdateWidget(old);
     if (old.url != widget.url) {
-      _file = null;
+      _file = ThumbCache.peek(widget.url);
       _failed = false;
       _retries = 0;
-      _resolve();
+      if (_file == null) _resolve();
     }
   }
 

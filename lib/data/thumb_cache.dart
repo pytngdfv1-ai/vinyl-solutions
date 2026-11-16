@@ -38,7 +38,19 @@ class ThumbCache {
   }
 
   /// Miniatura en disco (la descarga si hace falta). null si no se pudo.
-  static Future<File?> get(String url) => _pending.putIfAbsent(url, () => _load(url).whenComplete(() => _pending.remove(url)));
+  static final Map<String, File> _ready = {};
+
+  /// Miniatura ya resuelta en memoria (evita el parpadeo al reconstruir tarjetas).
+  static File? peek(String url) => _ready[url];
+
+  static Future<File?> get(String url) {
+    final r = _ready[url];
+    if (r != null) return Future.value(r);
+    return _pending.putIfAbsent(url, () => _load(url).then((f) {
+          if (f != null) _ready[url] = f;
+          return f;
+        }).whenComplete(() => _pending.remove(url)));
+  }
 
   static Future<File?> _load(String url) async {
     try {

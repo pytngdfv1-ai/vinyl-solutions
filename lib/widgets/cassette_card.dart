@@ -32,6 +32,7 @@ class _CassetteCardState extends State<CassetteCard> {
         aspectRatio: 0.63,
         child: FutureBuilder<List<Color>?>(
           future: _color,
+          initialData: CoverColor.peekEdges(widget.vinyl.coverUrl),
           builder: (context, snap) {
             final topC = snap.data?[0] ?? hueColor;
             final botC = snap.data?[1] ?? hueColor;
