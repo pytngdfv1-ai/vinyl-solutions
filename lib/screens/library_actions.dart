@@ -130,6 +130,25 @@ Future<void> showLibrarySettings(BuildContext context, {VinylStore? store}) asyn
                 setLocal(() {});
               },
             ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Color del tocadiscos'),
+              subtitle: Wrap(
+                spacing: 6,
+                children: [
+                  for (var i = 0; i < UiSettings.plinthNames.length; i++)
+                    ChoiceChip(
+                      label: Text(UiSettings.plinthNames[i]),
+                      selected: UiSettings.plinth.value == i,
+                      onSelected: (_) {
+                        UiSettings.setPlinth(i);
+                        setLocal(() {});
+                      },
+                    ),
+                ],
+              ),
+            ),
             SwitchListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
