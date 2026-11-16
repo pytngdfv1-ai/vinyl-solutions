@@ -8,7 +8,7 @@ import '../data/fetch_bytes.dart';
 
 /// Una imagen dentro del collage. x, y = centro (0..1); scale = lado / ancho del lienzo.
 class CollageLayer {
-  CollageLayer({required this.url, this.x = .5, this.y = .5, this.scale = .5, this.rot = 0, this.shape = 0});
+  CollageLayer({required this.url, this.x = .5, this.y = .5, this.scale = .5, this.rot = 0, this.shape = 0, this.cu = 0, this.cv = 0, this.cs = 1});
 
   String url;
   double x, y, scale, rot;
@@ -16,9 +16,13 @@ class CollageLayer {
   /// 0 cuadrado, 1 redondeado, 2 círculo.
   int shape;
 
-  CollageLayer copy() => CollageLayer(url: url, x: x, y: y, scale: scale, rot: rot, shape: shape);
+  /// Recorte de la imagen: esquina (cu, cv) y tamaño cs, como fracción del cuadrado central.
+  double cu, cv, cs;
 
-  Map<String, dynamic> toJson() => {'url': url, 'x': x, 'y': y, 'scale': scale, 'rot': rot, 'shape': shape};
+  CollageLayer copy() => CollageLayer(url: url, x: x, y: y, scale: scale, rot: rot, shape: shape, cu: cu, cv: cv, cs: cs);
+
+  Map<String, dynamic> toJson() =>
+      {'url': url, 'x': x, 'y': y, 'scale': scale, 'rot': rot, 'shape': shape, 'cu': cu, 'cv': cv, 'cs': cs};
 
   factory CollageLayer.fromJson(Map<String, dynamic> j) => CollageLayer(
         url: j['url'] as String,
@@ -27,6 +31,9 @@ class CollageLayer {
         scale: (j['scale'] as num).toDouble(),
         rot: (j['rot'] as num).toDouble(),
         shape: (j['shape'] as num?)?.toInt() ?? 0,
+        cu: (j['cu'] as num?)?.toDouble() ?? 0,
+        cv: (j['cv'] as num?)?.toDouble() ?? 0,
+        cs: (j['cs'] as num?)?.toDouble() ?? 1,
       );
 }
 
@@ -60,6 +67,29 @@ class CollageLayout {
       for (var i = 0; i < c * c; i++)
         CollageLayer(url: urls[i % n], x: ((i % c) + .5) / c, y: ((i ~/ c) + .5) / c, scale: 1 / c),
     ];
+  }
+
+  /// Recortes: un trozo de la portada de cada tema, en cuadrícula con leve giro y solapado.
+  static List<CollageLayer> cutouts(List<String> perTrack, {int seed = 1}) {
+    if (perTrack.isEmpty) return [];
+    final r = math.Random(perTrack.length * 11 + seed * 7);
+    final n = math.min(perTrack.length, 16);
+    final c = n <= 1 ? 1 : (n <= 4 ? 2 : (n <= 9 ? 3 : 4));
+    final out = <CollageLayer>[];
+    for (var i = 0; i < c * c; i++) {
+      final sz = .32 + r.nextDouble() * .28;
+      out.add(CollageLayer(
+        url: perTrack[i % n],
+        x: ((i % c) + .5) / c,
+        y: ((i ~/ c) + .5) / c,
+        scale: c == 1 ? 1.0 : 1.12 / c,
+        rot: c == 1 ? 0 : (r.nextDouble() - .5) * .12,
+        cu: r.nextDouble() * (1 - sz),
+        cv: r.nextDouble() * (1 - sz),
+        cs: c == 1 ? 1.0 : sz,
+      ));
+    }
+    return out;
   }
 
   static List<CollageLayer> mosaic(List<String> urls, {int seed = 1}) {
@@ -124,7 +154,7 @@ class CollagePainter extends CustomPainter {
       if (img != null) {
         final w = img.width.toDouble(), h = img.height.toDouble();
         final s = math.min(w, h);
-        canvas.drawImageRect(img, Rect.fromLTWH((w - s) / 2, (h - s) / 2, s, s), r,
+        canvas.drawImageRect(img, Rect.fromLTWH((w - s) / 2 + l.cu * s, (h - s) / 2 + l.cv * s, l.cs * s, l.cs * s), r,
             Paint()..filterQuality = FilterQuality.medium);
       } else {
         canvas.drawRect(r, Paint()..color = const Color(0xFF2A2A33));
