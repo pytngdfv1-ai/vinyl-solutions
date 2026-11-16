@@ -6,6 +6,7 @@ import '../data/library_sync.dart';
 import '../data/tilt.dart';
 import '../data/vinyl_store.dart';
 import 'cover_studio_screen.dart';
+import 'cover_suggest_screen.dart';
 import 'equalizer_screen.dart';
 import 'mode_screen.dart';
 import '../data/play_mode.dart';
@@ -49,10 +50,24 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _releaseTilt = Tilt.instance.acquire();
+    LibrarySync.newCount.addListener(_announceNew);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _announceNew());
+  }
+
+  void _announceNew() {
+    final n = LibrarySync.newCount.value;
+    if (n <= 0 || !mounted) return;
+    LibrarySync.newCount.value = 0;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 8),
+      content: Text(n == 1 ? '1 disco nuevo en tu nube' : '$n discos nuevos en tu nube'),
+      action: SnackBarAction(label: 'Ver portadas', onPressed: () => _push(CoverSuggestScreen(store: widget.store))),
+    ));
   }
 
   @override
   void dispose() {
+    LibrarySync.newCount.removeListener(_announceNew);
     _releaseTilt?.call();
     super.dispose();
   }

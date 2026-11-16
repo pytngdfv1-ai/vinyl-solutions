@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../audio/player_service.dart';
 import '../models/vinyl.dart';
+import '../widgets/cover_tint.dart';
 import '../theme.dart';
 
 /// Reproductor de cinta abierta (carrete): reproduce cualquier álbum o suelto.
@@ -70,8 +71,13 @@ class _ReelScreenState extends State<ReelScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final v = widget.vinyl;
+    return CoverTint(url: v.coverUrl, base: const Color(0xFF121216), builder: (context, bg) => _scaffold(v, bg));
+  }
+
+  Widget _scaffold(Vinyl v, Color bg) {
     return Scaffold(
-      appBar: AppBar(title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      backgroundColor: bg,
+      appBar: AppBar(backgroundColor: bg, title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: Column(
         children: [
           AspectRatio(
