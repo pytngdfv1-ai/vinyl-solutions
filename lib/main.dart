@@ -9,6 +9,7 @@ import 'audio/app_audio.dart';
 import 'audio/dj_session.dart';
 import 'audio/player_service.dart';
 import 'data/booklet_lite.dart';
+import 'data/custom_discs.dart';
 import 'data/cajon.dart';
 import 'data/discogs.dart';
 import 'data/koofr_settings.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
   await BookletLite.load();
   await KoofrAccounts.load();
   await Objects3D.load();
+  await CustomDiscs.load();
   await AutoBackup.init(store);
   await Playlists.instance.load();
   try {
