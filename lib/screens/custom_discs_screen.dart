@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,10 @@ import '../data/custom_discs.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
 import '../widgets/collage.dart';
+import '../widgets/cassette_card.dart';
 import '../widgets/cover_art.dart';
+import '../widgets/disc_texture.dart';
+import '../widgets/vinyl_disc.dart';
 
 /// Biblioteca de discos y cassettes personalizados.
 class CustomDiscsScreen extends StatelessWidget {
@@ -111,6 +115,8 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
   Offset _f0 = Offset.zero;
   double _s0 = .5, _r0 = 0, _x0 = .5, _y0 = .5;
   int _seed = 1;
+  CustomLook _look = CustomLook();
+  final _labelCtl = TextEditingController();
 
   late final Map<String, PickedTrack> _byUrl = _index();
 
@@ -137,6 +143,8 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
         _tracks.add(_byUrl[e.trackUrls[i]] ?? PickedTrack(e.tracks[i], e.trackUrls[i], null, e.artist));
       }
       _layers = [for (final l in (CustomDiscs.metaOf(e.id)?.layers ?? const <CollageLayer>[])) l.copy()];
+      _look = CustomDiscs.metaOf(e.id)?.look.copy() ?? CustomLook();
+      _labelCtl.text = _look.labelText;
       _loadImages();
     }
   }
@@ -145,6 +153,7 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
   void dispose() {
     _title.dispose();
     _artist.dispose();
+    _labelCtl.dispose();
     super.dispose();
   }
 
@@ -256,6 +265,7 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
         cassette: _cassette,
         tracks: _tracks,
         layers: _layers,
+        look: _look,
       );
     } catch (_) {
       if (mounted) {
@@ -377,9 +387,105 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
                       _sel = -1;
                     })),
           ]),
+          const SizedBox(height: 20),
+          Text('Estilo', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Center(child: _preview()),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final p in _presets)
+              ActionChip(
+                label: Text(p.$1),
+                onPressed: () => setState(() {
+                  _look.style = p.$2;
+                  _look.color = p.$3.value;
+                  _look.tapeColor = p.$3.value;
+                }),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          if (!_cassette) ...[
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              for (var i = 0; i < kDiscStyles.length; i++)
+                ChoiceChip(
+                  label: Text(kDiscStyles[i]),
+                  selected: _look.style == i,
+                  onSelected: (_) => setState(() => _look.style = i),
+                ),
+            ]),
+          ],
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final c in kDiscColors)
+              GestureDetector(
+                onTap: () => setState(() {
+                  _look.color = c.value;
+                  _look.tapeColor = c.value;
+                }),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: c,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: (_cassette ? _look.tapeColor : _look.color) == c.value ? Colors.white : Colors.white24,
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+              ),
+            if (_cassette)
+              ActionChip(label: const Text('Según portada'), onPressed: () => setState(() => _look.tapeColor = 0)),
+          ]),
+          if (!_cassette) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _labelCtl,
+              decoration: const InputDecoration(labelText: 'Texto curvo de la etiqueta (vacío = artista)', border: OutlineInputBorder()),
+              onChanged: (t) => setState(() => _look.labelText = t.trim()),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              const Text('Numeración'),
+              IconButton(onPressed: _look.volume > 0 ? () => setState(() => _look.volume--) : null, icon: const Icon(Icons.remove_circle_outline)),
+              Text(_look.volume == 0 ? 'sin número' : 'Vol. ${_look.volume}'),
+              IconButton(onPressed: () => setState(() => _look.volume++), icon: const Icon(Icons.add_circle_outline)),
+            ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Sello propio (icono de la app)'),
+              value: _look.stamp,
+              onChanged: (v) => setState(() => _look.stamp = v),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  static const _presets = <(String, int, Color)>[
+    ('Medianoche', 3, Color(0xFF1565C0)),
+    ('Sangre', 6, Color(0xFFC62828)),
+    ('Hielo', 5, Color(0xFF00838F)),
+    ('Oro', 4, Color(0xFFFBC02D)),
+    ('Bruma', 2, Color(0xFF455A64)),
+    ('Jade', 1, Color(0xFF2E7D32)),
+  ];
+
+  Widget _preview() {
+    final cover = _layers.isNotEmpty ? _layers.first.url : null;
+    final v = Vinyl(
+      id: 'cust_preview',
+      title: _title.text.trim().isEmpty ? 'Título' : _title.text.trim(),
+      artist: _artist.text.trim().isEmpty ? 'Mezclas' : _artist.text.trim(),
+      year: DateTime.now().year,
+      hue: 210,
+      tracks: const [],
+      coverUrl: cover,
+    );
+    if (_cassette) return SizedBox(height: 220, child: CassetteCard(vinyl: v, look: _look));
+    return VinylDisc(vinyl: v, diameter: 220, tracks: math.max(1, _tracks.length), look: _look);
   }
 }
 
