@@ -16,8 +16,11 @@ import '../widgets/scene_parts.dart';
 /// Cámara libre (arrastrar = orbitar, pellizcar = zoom), balanceo suave y vista ampliada
 /// de la aguja (o de los carretes).
 class Player3DScreen extends StatefulWidget {
-  const Player3DScreen({super.key, required this.vinyl});
+  const Player3DScreen({super.key, required this.vinyl, this.reel = false});
   final Vinyl vinyl;
+
+  /// Cinta abierta (dos carretes grandes) en vez del deck de cassette.
+  final bool reel;
 
   @override
   State<Player3DScreen> createState() => _Player3DScreenState();
@@ -32,12 +35,12 @@ class _Player3DScreenState extends State<Player3DScreen> with SingleTickerProvid
   bool _touch = false;
   double _focus = 0, _focusTarget = 0; // 0 vista general, 1 aguja / carretes
 
-  double _spin = 0, _omega = 0, _arm = 0, _prog = 0;
+  double _spin = 0, _omega = 0, _arm = 0, _prog = 0, _spinL = 0, _spinR = 0;
   ui.Image? _face, _label, _reel;
   bool _ready = false;
 
   Vinyl get v => widget.vinyl;
-  bool get _tape => v.isTape;
+  bool get _tape => v.isTape && !widget.reel;
 
   late final double _phiOut = _phiFor(.86), _phiIn = _phiFor(.34), _phiRest = _phiFor(1.35);
   static const _pivot = V3(1.4, -.12, .85);
@@ -69,7 +72,7 @@ class _Player3DScreenState extends State<Player3DScreen> with SingleTickerProvid
     try {
       _label = await Objects3D.labelImage(v, tape: _tape);
       _reel = await reelImage();
-      if (!_tape) _face = await _discFace(_label);
+      if (!_tape && !widget.reel) _face = await _discFace(_label);
     } catch (_) {}
     if (mounted) setState(() => _ready = true);
   }
@@ -118,6 +121,10 @@ class _Player3DScreenState extends State<Player3DScreen> with SingleTickerProvid
     final playing = _playing;
     _omega += ((playing ? 3.49 : 0.0) - _omega) * math.min(1.0, dt * (playing ? 1.4 : .9));
     _spin += _omega * dt;
+    // Cinta abierta: la cinta pasa a ritmo constante; el carrete casi vacío gira más rápido.
+    final w = _omega / 3.49;
+    _spinL += w * dt * 3.2 * (0.7 / (0.92 - 0.45 * _prog));
+    _spinR += w * dt * 3.2 * (0.7 / (0.47 + 0.45 * _prog));
     _arm += ((playing ? 1.0 : 0.0) - _arm) * math.min(1.0, dt * 2.2);
     _focus += (_focusTarget - _focus) * math.min(1.0, dt * 4);
     final pl = PlayerService.instance.player;
@@ -183,6 +190,26 @@ class _Player3DScreenState extends State<Player3DScreen> with SingleTickerProvid
       ? cyl(V3(tip.x, -.13, tip.z), .035, .004, side: const Color(0x00000000), top: const Color(0x66000000), n: 10)
       : const [];
 
+  List<Face3> _reel3d(bool fine) {
+    final n = fine ? 36 : 22;
+    final body = UiSettings.plinthColors.first;
+    const brown = Color(0xFF4A3220);
+    final rl = .34 + .55 * (1 - _prog), rr = .34 + .55 * _prog;
+    return [
+      ...box3(const V3(0, .16, 0), 3.9, .32, 2.5, side: const Color(0xFF2C2C32)),
+      topFace(const V3(0, 0, 0), 3.9, 2.5, null, Color.lerp(body, const Color(0xFF3A3A42), .6)!),
+      ...cyl(const V3(-1.0, -.05, .2), rl, .06, side: brown, top: brown, n: n),
+      ...cyl(const V3(1.0, -.05, .2), rr, .06, side: brown, top: brown, n: n),
+      ...cyl(const V3(-1.0, -.1, .2), .3, .04, side: const Color(0xFF1A1A1E), top: const Color(0xFF1A1A1E), image: _reel, spin: _spinL, n: n),
+      ...cyl(const V3(1.0, -.1, .2), .3, .04, side: const Color(0xFF1A1A1E), top: const Color(0xFF1A1A1E), image: _reel, spin: _spinR, n: n),
+      // recorrido de la cinta y cabezales
+      ...box3(const V3(0, -.06, -.55), 2.0 * 1.0, .012, .02, side: brown),
+      ...box3(const V3(-.35, -.08, -.7), .22, .1, .18, side: const Color(0xFFB5B5BD)),
+      ...box3(const V3(0, -.08, -.7), .22, .1, .18, side: const Color(0xFF8E8E96)),
+      ...box3(const V3(.35, -.08, -.7), .22, .1, .18, side: const Color(0xFFB5B5BD)),
+    ];
+  }
+
   List<Face3> _deck(bool fine) {
     final n = fine ? 32 : 20;
     final body = UiSettings.plinthColors.first;
@@ -209,7 +236,7 @@ class _Player3DScreenState extends State<Player3DScreen> with SingleTickerProvid
     final zoom = _zoom * (1 + 1.6 * _focus);
     final size = MediaQuery.of(context).size;
     final k = size.shortestSide * .26 * zoom;
-    final focusPt = _tape ? const V3(0, -.2, 0) : V3(_pivot.x - 1.8, -.1, -.1);
+    final focusPt = widget.reel ? const V3(0, -.08, -.6) : _tape ? const V3(0, -.2, 0) : V3(_pivot.x - 1.8, -.1, -.1);
     final pan = -ScenePan.project(focusPt, yaw, pitch, k) * _focus;
     final title = v.single && v.tracks.isNotEmpty ? v.tracks.first : v.title;
     return Scaffold(
@@ -241,7 +268,7 @@ class _Player3DScreenState extends State<Player3DScreen> with SingleTickerProvid
                   }),
                   child: SizedBox.expand(
                     child: CustomPaint(
-                      painter: Scene3DPainter(_tape ? _deck(fine) : _turntable(fine), yaw, pitch, scale: .26 * zoom, pan: pan, topLight: true),
+                      painter: Scene3DPainter(widget.reel ? _reel3d(fine) : (_tape ? _deck(fine) : _turntable(fine)), yaw, pitch, scale: .26 * zoom, pan: pan, topLight: true),
                     ),
                   ),
                 ),
@@ -259,7 +286,7 @@ class _Player3DScreenState extends State<Player3DScreen> with SingleTickerProvid
               OutlinedButton.icon(
                 onPressed: () => setState(() => _focusTarget = _focusTarget == 0 ? 1 : 0),
                 icon: const Icon(Icons.zoom_in),
-                label: Text(_focusTarget == 0 ? (_tape ? 'Ver carretes' : 'Ver aguja') : 'Vista general'),
+                label: Text(_focusTarget == 0 ? (widget.reel ? 'Ver cabezales' : (_tape ? 'Ver carretes' : 'Ver aguja')) : 'Vista general'),
               ),
             ]),
           ),
