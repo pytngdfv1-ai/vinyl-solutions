@@ -1,0 +1,37 @@
+name: Agente de la nube
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      max_albums:
+        description: "Máximo de álbumes por corrida"
+        default: "40"
+      dry_run:
+        description: "Solo probar (no escribe)"
+        default: "false"
+
+concurrency:
+  group: agente-nube
+  cancel-in-progress: false
+
+jobs:
+  agente:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r agent/requirements.txt
+      - run: python agent/agent.py
+        env:
+          KOOFR_EMAIL: ${{ secrets.KOOFR_EMAIL }}
+          KOOFR_APP_PASSWORD: ${{ secrets.KOOFR_APP_PASSWORD }}
+          KOOFR_FOLDER: ${{ secrets.KOOFR_FOLDER }}
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          CLOUDS: ${{ secrets.CLOUDS }}
+          MAX_ALBUMS: ${{ github.event.inputs.max_albums }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}

@@ -1,0 +1,206 @@
+"""Agente de la nube de Mi Biblioteca. Gratis: corre en GitHub Actions.
+Estructura esperada: <raíz>/<Artista>/<Álbum>/audio. Nunca borra ni sobrescribe."""
+import datetime as dt
+import json
+import os
+import re
+import sys
+
+import clouds
+import sources as src
+
+AUDIO = (".flac", ".mp3", ".m4a", ".ogg", ".opus", ".wav", ".aac")
+IMG = (".jpg", ".jpeg", ".png", ".webp")
+FRONT = re.compile(r"^(cover|folder|front|album|artwork|portada|car[aá]tula)(\s*\d+)?\.", re.I)
+BACK = re.compile(r"^(back|contraportada|contra\s*portada|trasera)(\s*\d+)?\.", re.I)
+AG = "_agente"
+MAX_DEPTH = 6
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def load_configs():
+    raw = os.environ.get("CLOUDS", "").strip()
+    if raw:
+        return json.loads(raw)
+    user = os.environ.get("KOOFR_EMAIL", "")
+    if not user:
+        sys.exit("Falta KOOFR_EMAIL / KOOFR_APP_PASSWORD (o CLOUDS).")
+    return [{
+        "name": "koofr", "type": "webdav",
+        "url": os.environ.get("KOOFR_URL", "https://app.koofr.net/dav/Koofr"),
+        "user": user, "password": os.environ["KOOFR_APP_PASSWORD"],
+        "folder": os.environ.get("KOOFR_FOLDER") or "Música",
+    }]
+
+
+def scan(cloud, path, depth=0, out=None):
+    """Álbumes = carpetas con audio. Devuelve [(ruta, archivos)]."""
+    out = [] if out is None else out
+    if depth > MAX_DEPTH:
+        return out
+    items = cloud.list(path)
+    files = [n for n, d in items if not d]
+    if any(f.lower().endswith(AUDIO) for f in files):
+        out.append((path, files))
+    for n, d in items:
+        if d and not n.startswith(("_", ".")):
+            scan(cloud, f"{path}/{n}", depth + 1, out)
+    return out
+
+
+def names(path, root):
+    parts = [p for p in path[len(root):].split("/") if p]
+    album = parts[-1] if parts else ""
+    artist = parts[-2] if len(parts) >= 2 else ""
+    return artist, album
+
+
+def clean_album(a):
+    return re.sub(r"^\s*(\(?\d{4}\)?\s*[-–.]\s*)", "", a).strip()
+
+
+def process(cloud, path, files, root, st, pend, dry):
+    artist, album = names(path, root)
+    res = {"cover": False, "back": False, "meta": False, "nota": []}
+    if not artist or not album:
+        return res
+    album = clean_album(album)
+    imgs = [f for f in files if f.lower().endswith(IMG)]
+    has_front = any(FRONT.match(f) for f in imgs)
+    has_back = any(BACK.match(f) for f in imgs)
+    has_meta = "album.json" in files
+    if has_front and has_back and has_meta:
+        return {"cover": True, "back": True, "meta": True, "nota": ["completo"]}
+
+    mb = src.musicbrainz(artist, album)
+    imgs_caa = src.caa(mb["mbid"], mb.get("rgid")) if mb else {}
+
+    # --- metadatos ---
+    if has_meta:
+        res["meta"] = True
+    elif mb and not dry:
+        meta = {k: v for k, v in mb.items() if k != "rgid"}
+        meta["fuente"] = "MusicBrainz"
+        meta["actualizado"] = now().strftime("%Y-%m-%d")
+        res["meta"] = cloud.put(f"{path}/album.json", json.dumps(meta, ensure_ascii=False, indent=2).encode(), "application/json")
+        res["nota"].append("metadatos")
+
+    # --- portada ---
+    if has_front:
+        res["cover"] = True
+    else:
+        url = imgs_caa.get("front") or src.itunes(artist, album) or src.deezer(artist, album)
+        d = None
+        if not url:
+            d = src.discogs(artist, album)
+            url = d and d.get("front")
+        got = url and src.download(url)
+        if got and not dry:
+            res["cover"] = cloud.put(f"{path}/Portada.{src.ext_of(got[1])}", got[0], got[1])
+            res["nota"].append("portada")
+        elif url and not got:
+            pend.append((f"{artist} – {album}", "Portada", url))
+
+    # --- contraportada ---
+    if has_back:
+        res["back"] = True
+    else:
+        url = imgs_caa.get("back")
+        if url:
+            got = src.download(url)
+            if got and not dry:
+                res["back"] = cloud.put(f"{path}/Contraportada.{src.ext_of(got[1])}", got[0], got[1])
+                res["nota"].append("contraportada")
+            elif not got:
+                pend.append((f"{artist} – {album}", "Contraportada", url))
+        else:
+            d = src.discogs(artist, album)
+            if d and d.get("extra"):
+                for u in d["extra"][:2]:
+                    pend.append((f"{artist} – {album}", "Posible contraportada (Discogs)", u))
+            elif d:
+                pend.append((f"{artist} – {album}", "Revisar en Discogs", d["page"]))
+    return res
+
+
+def run_cloud(cfg, maxn, dry):
+    cloud = clouds.make(cfg)
+    root = "/" + cfg.get("folder", "").strip("/") if cfg.get("folder") else ""
+    path_state = f"{AG}/estado.json"
+    try:
+        state = json.loads(cloud.get(path_state)) if cloud.exists(path_state) else {}
+    except Exception:
+        state = {}
+    state.setdefault("albums", {})
+    state.setdefault("pendientes", {})
+    albums = scan(cloud, root)
+    today = now().strftime("%Y-%m-%d")
+    todo = []
+    for p, files in albums:
+        s = state["albums"].get(p, {})
+        if s.get("ok") or s.get("next", "") > today:
+            continue
+        todo.append((p, files))
+    report = {"total": len(albums), "procesados": 0, "portadas": 0, "contraportadas": 0, "metadatos": 0, "sin_portada": []}
+    for p, files in todo[:maxn]:
+        pend = []
+        try:
+            r = process(cloud, p, files, root, state, pend, dry)
+        except Exception as e:  # sigue con el siguiente
+            print("Error en", p, e)
+            continue
+        report["procesados"] += 1
+        report["portadas"] += "portada" in r["nota"]
+        report["contraportadas"] += "contraportada" in r["nota"]
+        report["metadatos"] += "metadatos" in r["nota"]
+        done = r["cover"] and r["meta"]
+        retry = 7 if not done else 30
+        state["albums"][p] = {"ok": done and r["back"], "next": (now() + dt.timedelta(days=retry)).strftime("%Y-%m-%d"),
+                              "cover": r["cover"], "back": r["back"], "meta": r["meta"]}
+        if pend:
+            state["pendientes"][p] = pend
+        else:
+            state["pendientes"].pop(p, None)
+        if not r["cover"]:
+            report["sin_portada"].append(names(p, root))
+        print(p, r["nota"] or "sin cambios")
+    if dry:
+        return
+    md = ["# Pendientes de descarga manual", f"_Actualizado {today}_", ""]
+    if not state["pendientes"]:
+        md.append("Nada pendiente.")
+    for p, items in sorted(state["pendientes"].items()):
+        md.append(f"## {p.split('/')[-2]} – {p.split('/')[-1]}")
+        for tit, kind, url in [tuple(i) for i in items]:
+            md.append(f"- {kind}: {url}")
+        md.append("")
+    cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
+    cloud.put(path_state, json.dumps(state, ensure_ascii=False).encode(), "application/json", overwrite=True)
+    inf = [f"# Informe del agente – {today}", "",
+           f"- Álbumes en la nube: {report['total']}",
+           f"- Procesados hoy: {report['procesados']}",
+           f"- Portadas nuevas: {report['portadas']}",
+           f"- Contraportadas nuevas: {report['contraportadas']}",
+           f"- Metadatos nuevos: {report['metadatos']}",
+           f"- Álbumes aún sin portada: {len(report['sin_portada'])}", ""]
+    for a, b in report["sin_portada"][:50]:
+        inf.append(f"  - {a} – {b}")
+    cloud.put(f"{AG}/informe.md", "\n".join(inf).encode(), "text/markdown", overwrite=True)
+
+
+def main():
+    maxn = int(os.environ.get("MAX_ALBUMS") or 40)
+    dry = (os.environ.get("DRY_RUN", "") or "").lower() in ("1", "true", "yes")
+    for cfg in load_configs():
+        print("== Nube:", cfg["name"])
+        try:
+            run_cloud(cfg, maxn, dry)
+        except Exception as e:
+            print("Falló la nube", cfg["name"], e)
+
+
+if __name__ == "__main__":
+    main()
