@@ -65,7 +65,7 @@ Future<void> showLibrarySettings(BuildContext context, {VinylStore? store}) asyn
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
         title: const Text('Ajustes de biblioteca'),
-        content: Column(
+        content: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -217,7 +217,7 @@ Future<void> showLibrarySettings(BuildContext context, {VinylStore? store}) asyn
               ),
             ),
           ],
-        ),
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
