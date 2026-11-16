@@ -16,6 +16,8 @@ class LibrarySync {
   /// Avance real de la sincronización al abrir (0 a 1) y paso actual.
   static final ValueNotifier<double> progress = ValueNotifier<double>(0);
   static final ValueNotifier<String> step = ValueNotifier<String>('');
+  /// Discos nuevos detectados en la última sincronización al abrir.
+  static final ValueNotifier<int> newCount = ValueNotifier<int>(0);
   static bool _running = false;
 
   /// Sincroniza una cuenta y devuelve un resumen. Lanza si no puede conectar.
@@ -65,6 +67,7 @@ class LibrarySync {
       return;
     }
     _running = true;
+    final before = {for (final v in store.items) v.id};
     try {
       final list = List.of(KoofrAccounts.list);
       for (var i = 0; i < list.length; i++) {
@@ -83,6 +86,9 @@ class LibrarySync {
         progress.value = (i + 1) / list.length;
       }
     } finally {
+      if (before.isNotEmpty) {
+        newCount.value = store.items.where((v) => v.owned && v.trackUrls.isNotEmpty && !before.contains(v.id)).length;
+      }
       _running = false;
       busy.value = null;
       progress.value = 1;
