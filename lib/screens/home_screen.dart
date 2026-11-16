@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../audio/player_service.dart';
 import '../data/cajon.dart';
 import '../data/library_sync.dart';
+import '../data/tilt.dart';
 import '../data/vinyl_store.dart';
 import 'cover_studio_screen.dart';
 import 'equalizer_screen.dart';
@@ -42,6 +43,20 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  VoidCallback? _releaseTilt;
+
+  @override
+  void initState() {
+    super.initState();
+    _releaseTilt = Tilt.instance.acquire();
+  }
+
+  @override
+  void dispose() {
+    _releaseTilt?.call();
+    super.dispose();
+  }
+
   Future<void> _push(Widget page) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     if (mounted) setState(() {});
@@ -116,13 +131,18 @@ class _HomeScreenState extends State<HomeScreen> {
     const items = _menuItems;
     final tool = _tool;
     const models3d = _models3d;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -0.1),
-          radius: 1.0,
-          colors: [Color(0xFF1B1B22), Color(0xFF050507)],
+    // Paralaje: el fondo se desplaza un poco con la inclinación del teléfono.
+    return ValueListenableBuilder<Offset>(
+      valueListenable: Tilt.instance.value,
+      builder: (_, t, child) => Container(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(t.dx * -0.35, -0.1 + t.dy * 0.35),
+            radius: 1.0,
+            colors: const [Color(0xFF1B1B22), Color(0xFF050507)],
+          ),
         ),
+        child: child,
       ),
       child: Ring360(
         count: items.length,
