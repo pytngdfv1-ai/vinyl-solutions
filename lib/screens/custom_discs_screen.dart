@@ -175,7 +175,20 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
     return out;
   }
 
-  void _auto({bool mosaic = false}) {
+  void _auto({bool mosaic = false, bool cut = false}) {
+    if (cut) {
+      final per = [for (final t in _tracks) if (t.cover != null && t.cover!.isNotEmpty) t.cover!];
+      if (per.isEmpty) {
+        _msg('Los temas elegidos no tienen portada');
+        return;
+      }
+      setState(() {
+        _layers = CollageLayout.cutouts(per, seed: ++_seed);
+        _sel = -1;
+      });
+      _loadImages();
+      return;
+    }
     final urls = _coversOfTracks();
     if (urls.isEmpty) {
       _msg('Los temas elegidos no tienen portada');
@@ -196,7 +209,7 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
     );
     if (r == null || r.isEmpty) return;
     setState(() => _tracks.addAll(r));
-    if (_layers.isEmpty) _auto();
+    if (_layers.isEmpty) _auto(cut: true);
   }
 
   Future<void> _addImage() async {
@@ -369,6 +382,7 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
               style: TextStyle(fontSize: 12, color: Colors.white60)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, children: [
+            _chip(Icons.content_cut, 'Recortes', () => _auto(cut: true)),
             _chip(Icons.grid_view, 'Cuadrícula', () => _auto()),
             _chip(Icons.auto_awesome_mosaic, 'Mosaico', () => _auto(mosaic: true)),
             _chip(Icons.add_photo_alternate, 'Agregar imagen', _addImage),
