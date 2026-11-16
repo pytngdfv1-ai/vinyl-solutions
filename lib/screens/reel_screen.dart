@@ -8,7 +8,6 @@ import '../audio/player_service.dart';
 import '../models/vinyl.dart';
 import '../widgets/cover_tint.dart';
 import '../theme.dart';
-import 'player3d_screen.dart';
 
 /// Reproductor de cinta abierta (carrete): reproduce cualquier álbum o suelto.
 class ReelScreen extends StatefulWidget {
@@ -81,13 +80,6 @@ class _ReelScreenState extends State<ReelScreen> with SingleTickerProviderStateM
       appBar: AppBar(
         backgroundColor: bg,
         title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(
-            tooltip: 'Vista 3D',
-            icon: const Icon(Icons.view_in_ar),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Player3DScreen(vinyl: v, reel: true))),
-          ),
-        ],
       ),
       body: Column(
         children: [
