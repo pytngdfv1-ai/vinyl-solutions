@@ -382,11 +382,11 @@ class _CustomEditorScreenState extends State<CustomEditorScreen> {
               style: TextStyle(fontSize: 12, color: Colors.white60)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, children: [
-            _chip(Icons.content_cut, 'Recortes', () => _auto(cut: true)),
+            _chip(Icons.content_cut, 'Retazos', () => _auto(cut: true)),
             _chip(Icons.grid_view, 'Cuadrícula', () => _auto()),
             _chip(Icons.auto_awesome_mosaic, 'Mosaico', () => _auto(mosaic: true)),
             _chip(Icons.add_photo_alternate, 'Agregar imagen', _addImage),
-            _chip(Icons.crop_square, 'Forma', sel == null ? null : () => setState(() => sel.shape = (sel.shape + 1) % 3)),
+            _chip(Icons.crop_square, 'Forma', sel == null ? null : () => setState(() => sel.shape = (sel.shape + 1) % 4)),
             _chip(Icons.rotate_90_degrees_cw, 'Girar 90°', sel == null ? null : () => setState(() => sel.rot += 1.5707963)),
             _chip(Icons.flip_to_front, 'Al frente', sel == null
                 ? null

@@ -1,4 +1,5 @@
 import 'data/objects3d.dart';
+import 'data/objects3d_queue.dart';
 import 'data/auto_backup.dart';
 import 'screens/splash_screen.dart';
 import 'data/equalizer.dart';
@@ -44,7 +45,12 @@ Future<void> main() async {
   runApp(VinylApp(store: store, ready: sync));
   // Android 13+: permiso para mostrar los controles en la notificación.
   Permission.notification.request();
-  sync.whenComplete(() => Objects3D.sync(store.items));
+  sync.whenComplete(() async {
+    await Objects3D.sync(store.items);
+    // Lo elegido que aún no tiene objeto se genera solo, en segundo plano.
+    final sel = Objects3D.selected.value;
+    Objects3DQueue.add(todo: [for (final v in store.items) if (sel.contains(v.id) && !Objects3D.has(v.id)) v]);
+  });
 }
 
 class VinylApp extends StatelessWidget {

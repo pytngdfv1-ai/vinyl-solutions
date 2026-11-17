@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/player_service.dart';
 import '../data/cajon.dart';
+import '../data/objects3d_queue.dart';
 import '../data/library_sync.dart';
 import '../data/tilt.dart';
 import '../data/vinyl_store.dart';
@@ -193,6 +194,18 @@ class _HomeScreenState extends State<HomeScreen> {
             backgroundColor: AppColors.ink,
             title: const Text('Mi Biblioteca'),
             actions: [
+              ValueListenableBuilder<bool>(
+                valueListenable: Objects3DQueue.busy,
+                builder: (_, b, __) => !b
+                    ? const SizedBox.shrink()
+                    : Tooltip(
+                        message: 'Generando objetos 3D',
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Icon(Icons.view_in_ar, size: 18, color: Colors.white54),
+                        ),
+                      ),
+              ),
               ValueListenableBuilder<String?>(
                 valueListenable: LibrarySync.busy,
                 builder: (_, m, __) => m == null
