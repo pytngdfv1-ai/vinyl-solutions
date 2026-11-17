@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'spin_model.dart';
 
-enum MenuIconKind { turntable, deck, dj, reel, equalizer, gear, covers, search, ipod, minidisc, room, listen }
+enum MenuIconKind { turntable, deck, dj, reel, equalizer, gear, covers, search, ipod }
 
 /// Icono 3D del carrusel principal: objeto dibujado con volumen, luz y sombra, sin recuadro.
 class MenuIconCard extends StatelessWidget {
@@ -77,12 +77,6 @@ class _IconPainter extends CustomPainter {
         _search(c);
       case MenuIconKind.ipod:
         _ipod(c);
-      case MenuIconKind.minidisc:
-        _md(c);
-      case MenuIconKind.room:
-        _room(c);
-      case MenuIconKind.listen:
-        _listen(c);
     }
   }
 
@@ -438,37 +432,6 @@ class _IconPainter extends CustomPainter {
     _text(c, 'FOUR TRACK STEREOPHONIC', const Offset(50, 85.2), 2.4, const Color(0xFF4A4741));
   }
 
-  void _room(Canvas c) {
-    _ground(c, 50, 90, 38, 4);
-    final fr = RRect.fromRectAndRadius(const Rect.fromLTWH(12, 16, 76, 72), const Radius.circular(4));
-    c.drawRRect(fr, Paint()..color = const Color(0xFF6E5238));
-    c.drawRect(const Rect.fromLTWH(17, 21, 66, 62), Paint()..color = const Color(0xFF1A1511));
-    for (final y in const [41.0, 62.0]) {
-      c.drawRect(Rect.fromLTWH(17, y, 66, 2.5), Paint()..color = const Color(0xFFA7E3FF));
-    }
-    c.drawRect(const Rect.fromLTWH(24, 28, 14, 10), Paint()..color = _steel);
-    c.drawCircle(const Offset(64, 33), 6, Paint()..color = _gold);
-    c.drawRect(const Rect.fromLTWH(26, 50, 12, 9), Paint()..color = const Color(0xFFB9BCC6));
-    c.drawRect(const Rect.fromLTWH(60, 49, 14, 10), Paint()..color = const Color(0xFF8E94A3));
-    c.drawRect(const Rect.fromLTWH(28, 70, 16, 10), Paint()..color = const Color(0xFFE8C14A));
-    c.drawCircle(const Offset(64, 74), 6, Paint()..color = const Color(0xFF2B79C2));
-  }
-
-  void _listen(Canvas c) {
-    _ground(c, 50, 90, 34, 4);
-    final fr = RRect.fromRectAndRadius(const Rect.fromLTWH(16, 12, 68, 76), const Radius.circular(3));
-    c.drawRRect(fr, Paint()..color = const Color(0xFF3B2A1C));
-    const glass = Rect.fromLTWH(21, 17, 58, 66);
-    c.drawRect(glass, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF16213F), Color(0xFF5B4B8A), Color(0xFFF2A65A)]).createShader(glass));
-    c.drawCircle(const Offset(60, 34), 6, Paint()..color = const Color(0xFFEFF2FF));
-    c.drawCircle(const Offset(42, 52), 8, Paint()..color = const Color(0xCCFFFFFF));
-    c.drawCircle(const Offset(52, 52), 10, Paint()..color = const Color(0xCCFFFFFF));
-    c.drawCircle(const Offset(34, 55), 6, Paint()..color = const Color(0xCCFFFFFF));
-    c.drawRect(const Rect.fromLTWH(48, 17, 3, 66), Paint()..color = const Color(0xFF3B2A1C));
-    c.drawRect(const Rect.fromLTWH(21, 46, 58, 3), Paint()..color = const Color(0xFF3B2A1C));
-    c.drawRect(const Rect.fromLTWH(21, 70, 58, 13), Paint()..color = const Color(0xFF14161C));
-  }
-
   void _ipod(Canvas c) {
     _ground(c, 50, 92, 22, 4);
     final body = RRect.fromRectAndRadius(const Rect.fromLTWH(30, 10, 40, 80), const Radius.circular(8));
@@ -479,21 +442,6 @@ class _IconPainter extends CustomPainter {
     c.drawCircle(const Offset(50, 64), 16, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFFFFF), Color(0xFFCDCED4)]).createShader(Rect.fromCircle(center: const Offset(50, 64), radius: 16)));
     c.drawCircle(const Offset(50, 64), 5.5, Paint()..color = const Color(0xFFD9DADF));
     c.drawCircle(const Offset(50, 64), 5.5, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = const Color(0x33000000));
-  }
-
-  void _md(Canvas c) {
-    _ground(c, 50, 82, 36, 5);
-    final body = RRect.fromRectAndRadius(const Rect.fromLTWH(10, 24, 80, 56), const Radius.circular(8));
-    c.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFA7ACB6), Color(0xFF4F535D)]).createShader(body.outerRect));
-    final cart = RRect.fromRectAndRadius(const Rect.fromLTWH(22, 30, 38, 38), const Radius.circular(3));
-    c.drawRRect(cart, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xAA6FC3E8), Color(0x556FC3E8)]).createShader(cart.outerRect));
-    c.drawCircle(const Offset(41, 48), 14, Paint()..shader = const SweepGradient(colors: [Color(0xFFEDEFF4), Color(0xFF8E94A3), Color(0xFFFFFFFF), Color(0xFF7C8294), Color(0xFFEDEFF4)]).createShader(Rect.fromCircle(center: const Offset(41, 48), radius: 14)));
-    c.drawCircle(const Offset(41, 48), 3.5, Paint()..color = const Color(0xFF1A1B20));
-    c.drawRect(const Rect.fromLTWH(32, 30, 18, 5), Paint()..color = const Color(0xFFC9CCD4));
-    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(66, 32, 18, 10), const Radius.circular(2)), Paint()..color = const Color(0xFF0E2A33));
-    for (var i = 0; i < 3; i++) {
-      c.drawCircle(Offset(70.0 + i * 6, 58), 2.4, Paint()..color = const Color(0xFF2B2D34));
-    }
   }
 
   void _eq(Canvas c) {

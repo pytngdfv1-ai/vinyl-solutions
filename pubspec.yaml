@@ -38,6 +38,7 @@ flutter:
     - assets/models3d/dj/
     - assets/models3d/melodia/
     - assets/models3d/crate/
+    - assets/models3d/ipod/
   shaders:
     - shaders/vinyl_sheen.frag
   fonts:

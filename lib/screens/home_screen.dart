@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../audio/player_service.dart';
 import '../data/cajon.dart';
-import 'listening_room_screen.dart';
-import 'players_room_screen.dart';
 import 'timeline_screen.dart';
 import '../data/objects3d_queue.dart';
 import '../data/library_sync.dart';
@@ -123,9 +121,6 @@ class _HomeScreenState extends State<HomeScreen> {
     ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
     ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
     ('iPod', 'Rueda y pantalla', MenuIconKind.ipod),
-    ('Mini disc', 'Cartucho y disco', MenuIconKind.minidisc),
-    ('Sala de reproductores', 'Vitrina de equipos', MenuIconKind.room),
-    ('Sala de escucha', 'Ventana con clima real', MenuIconKind.listen),
   ];
   void _tool(int i) {
     switch (i) {
@@ -145,18 +140,12 @@ class _HomeScreenState extends State<HomeScreen> {
         showLibrarySettings(context, store: widget.store);
       case 7:
         _push(const EqualizerScreen());
-      case 8:
-        _push(ModeScreen(store: widget.store, mode: PlayMode.ipod));
-      case 9:
-        _push(ModeScreen(store: widget.store, mode: PlayMode.minidisc));
-      case 10:
-        _push(PlayersRoomScreen(store: widget.store, onOpen: _tool));
       default:
-        _push(ListeningRoomScreen(store: widget.store));
+        _push(ModeScreen(store: widget.store, mode: PlayMode.ipod));
     }
   }
 
-  static const _models3d = ['technics', 'cassette_player', 'dj', 'melodia', 'crate'];
+  static const _models3d = <String?>['technics', 'cassette_player', 'dj', 'melodia', 'crate', null, null, null, 'ipod'];
 
   Widget _ring(List<Cajon> cajones, List<Vinyl> all) {
     const items = _menuItems;
