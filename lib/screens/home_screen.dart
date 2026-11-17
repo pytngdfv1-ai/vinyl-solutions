@@ -145,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  static const _models3d = <String?>['technics', 'cassette_player', 'dj', 'melodia', 'crate', null, null, null, 'ipod'];
+  static const _models3d = <String?>['technics', 'cassette_player', 'dj', 'melodia', 'crate', 'lupa', 'gear', null, 'ipod'];
 
   Widget _ring(List<Cajon> cajones, List<Vinyl> all) {
     const items = _menuItems;
