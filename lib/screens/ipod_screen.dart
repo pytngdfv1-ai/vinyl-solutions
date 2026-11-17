@@ -117,28 +117,17 @@ class _IpodScreenState extends State<IpodScreen> {
       appBar: AppBar(backgroundColor: Colors.transparent, title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: Center(
         child: LayoutBuilder(builder: (context, c) {
-          final w = math.min(c.maxWidth - 40, (c.maxHeight - 20) * .6);
-          final h = w / .6;
-          final wheel = w * .78;
-          final wcx = w * .494, wcy = h * .678;
-          final sx = w * .178, sy = h * .087, sw = w * .644, sh = h * .306;
+          final w = math.min(c.maxWidth - 40, (c.maxHeight - 20) * .5683);
+          final h = w / .5683;
+          final wheel = w * .9;
+          final wcx = w * .506, wcy = h * .688;
+          final sx = w * .139, sy = h * .035, sw = w * .73, sh = h * .342;
           return SizedBox(
             width: w,
             height: h,
             child: Stack(children: [
-              // Mismo modelo 3D del icono del menú (frame frontal), recortado.
-              Positioned.fill(
-                child: ClipRect(
-                  child: OverflowBox(
-                    alignment: Alignment.topLeft,
-                    minWidth: 0, minHeight: 0, maxWidth: w * 2, maxHeight: w * 2,
-                    child: Transform.translate(
-                      offset: Offset(-w / 2, -w * 30 / 180),
-                      child: Image.asset('assets/models3d/ipod/00.webp', width: w * 2, height: w * 2, fit: BoxFit.fill, filterQuality: FilterQuality.high),
-                    ),
-                  ),
-                ),
-              ),
+              // Mismo modelo 3D del icono del menú, vista frontal en alta resolución.
+              Positioned.fill(child: Image.asset('assets/models3d/ipod_front.webp', fit: BoxFit.fill, filterQuality: FilterQuality.high)),
               // Pantalla funcional
               Positioned(
                 left: sx, top: sy, width: sw, height: sh,
