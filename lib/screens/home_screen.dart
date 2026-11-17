@@ -19,6 +19,7 @@ import '../data/ui_settings.dart';
 import '../widgets/ring_360.dart';
 import '../data/koofr_settings.dart';
 import 'about_screen.dart';
+import 'guide_screen.dart';
 import 'duplicates_screen.dart';
 import 'playlist_screens.dart';
 import 'search_screen.dart';
@@ -53,7 +54,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _releaseTilt = Tilt.instance.acquire();
     LibrarySync.newCount.addListener(_announceNew);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _announceNew());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _announceNew();
+      GuideScreen.showFirstTime(context);
+    });
   }
 
   void _announceNew() {
@@ -198,6 +202,11 @@ class _HomeScreenState extends State<HomeScreen> {
             backgroundColor: AppColors.ink,
             title: const Text('Mi Biblioteca'),
             actions: [
+              IconButton(
+                tooltip: 'Guía',
+                icon: const Icon(Icons.help_outline, size: 20),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GuideScreen())),
+              ),
               ValueListenableBuilder<bool>(
                 valueListenable: Objects3DQueue.busy,
                 builder: (_, b, __) => !b

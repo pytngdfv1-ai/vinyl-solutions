@@ -6,12 +6,19 @@ import 'package:just_audio/just_audio.dart';
 
 import '../data/equalizer.dart';
 import '../data/koofr_settings.dart';
+import '../data/levels.dart';
 import '../models/vinyl.dart';
 
 /// Reproductor único. La música sigue sonando aunque se cierre la pantalla
 /// del disco (para buscar otro en la biblioteca).
 class PlayerService {
   PlayerService._() {
+    player.playingStream.listen((p) {
+      if (p && !_levelsStarted) {
+        _levelsStarted = true;
+        Levels.init(player);
+      }
+    });
     player.currentIndexStream.listen(_onIndex);
     player.processingStateStream.listen((st) {
       if (st == ProcessingState.completed) _onCompleted();
@@ -24,6 +31,7 @@ class PlayerService {
   /// Disco cargado en el reproductor (null = nada).
   final ValueNotifier<Vinyl?> nowPlaying = ValueNotifier<Vinyl?>(null);
 
+  bool _levelsStarted = false;
   String? _loadedId;
   int _lastIndex = 0;
   bool _changing = false;

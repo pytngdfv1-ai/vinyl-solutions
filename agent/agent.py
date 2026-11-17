@@ -76,15 +76,24 @@ def process(cloud, path, files, root, st, pend, dry):
     if has_front and has_back and has_meta:
         return {"cover": True, "back": True, "meta": True, "nota": ["completo"]}
 
-    mb = src.musicbrainz(artist, album)
-    imgs_caa = src.caa(mb["mbid"], mb.get("rgid")) if mb else {}
+    alt = [a for a in {organizar.artist_of(f) for f in files if f.lower().endswith(organizar.AUDIO)} if a][:2]
+    mb = src.musicbrainz(artist, album, alt)
+    fuente = "MusicBrainz"
+    if not mb and not has_meta:
+        # Respaldo: iTunes / Deezer (sin id de MusicBrainz).
+        for art in [artist, *alt]:
+            mb = src.itunes_meta(art, album) or src.deezer_meta(art, album)
+            if mb:
+                fuente = "iTunes/Deezer"
+                break
+    imgs_caa = src.caa(mb["mbid"], mb.get("rgid")) if mb and mb.get("mbid") else {}
 
     # --- metadatos ---
     if has_meta:
         res["meta"] = True
     elif mb and not dry:
         meta = {k: v for k, v in mb.items() if k != "rgid"}
-        meta["fuente"] = "MusicBrainz"
+        meta["fuente"] = fuente
         meta["actualizado"] = now().strftime("%Y-%m-%d")
         res["meta"] = cloud.put(f"{path}/album.json", json.dumps(meta, ensure_ascii=False, indent=2).encode(), "application/json")
         res["nota"].append("metadatos")
