@@ -69,7 +69,7 @@ class CollageLayout {
     ];
   }
 
-  /// Recortes: un trozo de la portada de cada tema, en cuadrícula con leve giro y solapado.
+  /// Retazos: un trozo rasgado de la portada de cada tema, en cuadrícula con leve giro y solapado.
   static List<CollageLayer> cutouts(List<String> perTrack, {int seed = 1}) {
     if (perTrack.isEmpty) return [];
     final r = math.Random(perTrack.length * 11 + seed * 7);
@@ -83,7 +83,8 @@ class CollageLayout {
         x: ((i % c) + .5) / c,
         y: ((i ~/ c) + .5) / c,
         scale: c == 1 ? 1.0 : 1.12 / c,
-        rot: c == 1 ? 0 : (r.nextDouble() - .5) * .12,
+        rot: c == 1 ? 0 : (r.nextDouble() - .5) * .16,
+        shape: c == 1 ? 0 : 3,
         cu: r.nextDouble() * (1 - sz),
         cv: r.nextDouble() * (1 - sz),
         cs: c == 1 ? 1.0 : sz,
@@ -124,6 +125,27 @@ class CollagePainter extends CustomPainter {
         _ => (Path()..addRect(r)),
       };
 
+  /// Contorno de papel rasgado: bordes quebrados e irregulares (forma 3).
+  static Path tornPath(Rect r, int seed, double rough) {
+    final rnd = math.Random(seed);
+    final pts = <Offset>[];
+    const n = 22;
+    void edge(Offset a, Offset b) {
+      for (var k = 0; k < n; k++) {
+        final t = k / n;
+        final big = rnd.nextDouble() < .12 ? 2.2 : 1.0;
+        pts.add(Offset(a.dx + (b.dx - a.dx) * t + (rnd.nextDouble() - .5) * 2 * rough * big,
+            a.dy + (b.dy - a.dy) * t + (rnd.nextDouble() - .5) * 2 * rough * big));
+      }
+    }
+
+    edge(r.topLeft, r.topRight);
+    edge(r.topRight, r.bottomRight);
+    edge(r.bottomRight, r.bottomLeft);
+    edge(r.bottomLeft, r.topLeft);
+    return Path()..addPolygon(pts, true);
+  }
+
   /// ¿El punto [p] (en píxeles del lienzo) cae sobre la capa?
   static bool hit(CollageLayer l, Offset p, Size size) {
     final dx = p.dx - l.x * size.width;
@@ -146,10 +168,14 @@ class CollagePainter extends CustomPainter {
       canvas.translate(l.x * size.width, l.y * size.height);
       canvas.rotate(l.rot);
       final r = Rect.fromCenter(center: Offset.zero, width: side, height: side);
-      final path = shapePath(l.shape, r);
-      if (l.scale < .95) canvas.drawShadow(path, Colors.black, 6, true);
+      final torn = l.shape == 3;
+      final seed = i * 7919 + l.url.hashCode;
+      // Rasgado: papel claro con fibra (borde) y la imagen un poco más adentro.
+      final path = torn ? tornPath(r, seed, side * .022) : shapePath(l.shape, r);
+      if (l.scale < .95 || torn) canvas.drawShadow(path, Colors.black, torn ? 5 : 6, true);
+      if (torn) canvas.drawPath(path, Paint()..color = const Color(0xFFF3EEDF));
       canvas.save();
-      canvas.clipPath(path);
+      canvas.clipPath(torn ? tornPath(r.deflate(side * .035), seed + 1, side * .018) : path);
       final img = images[l.url];
       if (img != null) {
         final w = img.width.toDouble(), h = img.height.toDouble();
