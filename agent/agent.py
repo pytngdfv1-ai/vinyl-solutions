@@ -7,6 +7,7 @@ import re
 import sys
 
 import clouds
+import organizar
 import sources as src
 
 AUDIO = (".flac", ".mp3", ".m4a", ".ogg", ".opus", ".wav", ".aac")
@@ -137,6 +138,11 @@ def run_cloud(cfg, maxn, dry):
     state.setdefault("albums", {})
     state.setdefault("pendientes", {})
     albums = scan(cloud, root)
+    try:
+        for o, d, a, n in organizar.organizar(cloud, albums, root, state, dry):
+            print("Artista:", a, "|", o, "->", d, f"({n} copiados)" + (" [prueba]" if dry else ""))
+    except Exception as e:
+        print("Orden por artista falló:", e)
     today = now().strftime("%Y-%m-%d")
     todo = []
     for p, files in albums:
@@ -177,6 +183,8 @@ def run_cloud(cfg, maxn, dry):
         for tit, kind, url in [tuple(i) for i in items]:
             md.append(f"- {kind}: {url}")
         md.append("")
+    if state.get("duplicados"):
+        cloud.put(f"{AG}/duplicados.md", organizar.informe(state), "text/markdown", overwrite=True)
     cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
     cloud.put(path_state, json.dumps(state, ensure_ascii=False).encode(), "application/json", overwrite=True)
     inf = [f"# Informe del agente – {today}", "",

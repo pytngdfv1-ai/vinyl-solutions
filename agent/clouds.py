@@ -23,6 +23,13 @@ class Cloud:
     def mkdir(self, path):
         raise NotImplementedError
 
+    def copy(self, src, dst):
+        """Copia un archivo sin sobrescribir. True si se copió."""
+        if self.exists(dst):
+            return False
+        self.mkdir(dst.rpartition("/")[0])
+        return self.put(dst, self.get(src))
+
     def exists(self, path):
         parent, _, name = path.rpartition("/")
         try:
@@ -76,6 +83,15 @@ class WebDav(Cloud):
         for seg in [p for p in path.split("/") if p]:
             acc += "/" + seg
             self.s.request("MKCOL", self._url(acc), timeout=60)
+
+    def copy(self, src, dst):
+        if self.exists(dst):
+            return False
+        self.mkdir(dst.rpartition("/")[0])
+        r = self.s.request("COPY", self._url(src), headers={"Destination": self._url(dst), "Overwrite": "F"}, timeout=300)
+        if r.status_code in (201, 204):
+            return True
+        return Cloud.copy(self, src, dst)
 
     def put(self, path, data, ctype="application/octet-stream", overwrite=False):
         if not overwrite and self.exists(path):
