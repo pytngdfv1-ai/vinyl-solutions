@@ -39,6 +39,7 @@ flutter:
     - assets/models3d/melodia/
     - assets/models3d/crate/
     - assets/models3d/ipod/
+    - assets/models3d/ipod_front.webp
     - assets/models3d/gear/
     - assets/models3d/lupa/
   shaders:
