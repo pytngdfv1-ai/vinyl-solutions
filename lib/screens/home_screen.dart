@@ -120,6 +120,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ('Buscador de temas y álbumes', 'Busca en tu biblioteca', MenuIconKind.search),
     ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
     ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
+    ('iPod', 'Rueda y pantalla', MenuIconKind.ipod),
+    ('Mini disc', 'Cartucho y disco', MenuIconKind.minidisc),
   ];
   void _tool(int i) {
     switch (i) {
@@ -137,8 +139,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _push(SearchScreen(store: widget.store));
       case 6:
         showLibrarySettings(context, store: widget.store);
-      default:
+      case 7:
         _push(const EqualizerScreen());
+      case 8:
+        _push(ModeScreen(store: widget.store, mode: PlayMode.ipod));
+      default:
+        _push(ModeScreen(store: widget.store, mode: PlayMode.minidisc));
     }
   }
 
