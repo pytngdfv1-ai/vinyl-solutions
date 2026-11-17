@@ -39,6 +39,8 @@ class _ModeScreenState extends State<ModeScreen> {
         PlayMode.disc => 'Tocadiscos',
         PlayMode.cassette => 'Deck de cassettes',
         PlayMode.reel => 'Cinta abierta',
+        PlayMode.ipod => 'iPod',
+        PlayMode.minidisc => 'Mini disc',
       };
 
   void _open(Cajon c) {
