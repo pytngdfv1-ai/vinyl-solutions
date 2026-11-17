@@ -15,7 +15,6 @@ import 'stage_screen.dart';
 import 'cover_suggest_screen.dart';
 import 'custom_discs_screen.dart';
 import 'ipod_screen.dart';
-import 'minidisc_screen.dart';
 import 'objects3d_screen.dart';
 
 /// Abre la pantalla del disco (tocadisco, deck o cinta abierta, según el reproductor elegido).
@@ -30,9 +29,6 @@ Future<void> openStage(BuildContext context, VinylStore store, Vinyl v) {
   }
   if (ViewMode.current == PlayMode.ipod) {
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => IpodScreen(vinyl: v)));
-  }
-  if (ViewMode.current == PlayMode.minidisc) {
-    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MiniDiscScreen(vinyl: v)));
   }
   return Navigator.of(context).push(
     PageRouteBuilder<void>(
