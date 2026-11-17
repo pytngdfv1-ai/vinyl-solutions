@@ -108,7 +108,7 @@ class _IpodScreenState extends State<IpodScreen> {
   Widget build(BuildContext context) {
     final body = _dark ? const [Color(0xFF3A3A40), Color(0xFF111114)] : const [Color(0xFFF3F3F5), Color(0xFFC9CAD0)];
     final ink = _dark ? Colors.white : const Color(0xFF55565C);
-    final idx = (_ps.player.currentIndex ?? 0).clamp(0, math.max(0, v.tracks.length - 1));
+    final idx = (_ps.player.currentIndex ?? 0).clamp(0, math.max(0, v.tracks.length - 1)).toInt();
     final title = v.tracks.isEmpty ? v.title : v.tracks[idx];
     final pos = _ps.player.position;
     final dur = _ps.player.duration ?? Duration.zero;

@@ -72,7 +72,7 @@ class _MiniDiscScreenState extends State<MiniDiscScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final idx = (_ps.player.currentIndex ?? 0).clamp(0, math.max(0, v.tracks.length - 1));
+    final idx = (_ps.player.currentIndex ?? 0).clamp(0, math.max(0, v.tracks.length - 1)).toInt();
     final title = v.tracks.isEmpty ? v.title : v.tracks[idx];
     final pos = _ps.player.position;
     final tint = HSLColor.fromAHSL(1, v.hue % 360, .55, .5).toColor();
