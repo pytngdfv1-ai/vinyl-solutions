@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../audio/player_service.dart';
 import '../data/cajon.dart';
+import 'listening_room_screen.dart';
+import 'players_room_screen.dart';
 import 'timeline_screen.dart';
 import '../data/objects3d_queue.dart';
 import '../data/library_sync.dart';
@@ -122,6 +124,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
     ('iPod', 'Rueda y pantalla', MenuIconKind.ipod),
     ('Mini disc', 'Cartucho y disco', MenuIconKind.minidisc),
+    ('Sala de reproductores', 'Vitrina de equipos', MenuIconKind.room),
+    ('Sala de escucha', 'Ventana con clima real', MenuIconKind.listen),
   ];
   void _tool(int i) {
     switch (i) {
@@ -143,8 +147,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _push(const EqualizerScreen());
       case 8:
         _push(ModeScreen(store: widget.store, mode: PlayMode.ipod));
-      default:
+      case 9:
         _push(ModeScreen(store: widget.store, mode: PlayMode.minidisc));
+      case 10:
+        _push(PlayersRoomScreen(store: widget.store, onOpen: _tool));
+      default:
+        _push(ListeningRoomScreen(store: widget.store));
     }
   }
 
