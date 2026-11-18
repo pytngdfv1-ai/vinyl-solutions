@@ -94,10 +94,18 @@ def _mb_try(q, album, artist, limit=5):
             if not genres:
                 genres = [g["name"] for g in rg.get("genres", [])]
             tracks = []
+            detalle = []
             for m in full.get("media", []):
                 for t in m.get("tracks", []):
                     tracks.append(t.get("title"))
+                    detalle.append({"n": len(detalle) + 1, "titulo": t.get("title"), "duracion_ms": t.get("length") or (t.get("recording") or {}).get("length")})
             return {
+                "fecha": full.get("date"),
+                "pais": full.get("country"),
+                "estado": full.get("status"),
+                "codigo_barras": full.get("barcode") or None,
+                "formato": ", ".join(sorted({m.get("format") for m in full.get("media", []) if m.get("format")})) or None,
+                "temas_mb": detalle,
                 "mbid": r["id"],
                 "rgid": rg.get("id"),
                 "titulo": full.get("title"),

@@ -330,6 +330,7 @@ class _AgentScreenState extends State<AgentScreen> {
         'texto': 'Textos de libretos',
         'libreto': 'Libretos armados',
         'letras': 'Álbumes con letras',
+        'ficha': 'Fichas album.json',
         'completo': 'Ya completos',
       }[k] ??
       k;
