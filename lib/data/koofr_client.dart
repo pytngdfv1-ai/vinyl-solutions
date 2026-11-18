@@ -466,8 +466,8 @@ class KoofrClient {
         final imgs0 = entries
             .where((e) => !e.isDir && _imageExt.any((x) => e.name.toLowerCase().endsWith(x)))
             .toList();
-        final pref0 = RegExp(r'^(cover|folder|front|album|artwork|portada|car[aá]tula)(\s*\d+)?\.', caseSensitive: false);
-        final art0 = imgs0.where((e) => pref0.hasMatch(e.name)).firstOrNull ?? imgs0.firstOrNull;
+        final pref0 = RegExp(r'^(cover|folder|front|album|artwork|portada|car[aá]tula)(\s*(\d+|hd))?\.', caseSensitive: false);
+        final art0 = imgs0.where((e) => pref0.hasMatch(e.name) && RegExp(r'\bhd\.', caseSensitive: false).hasMatch(e.name)).firstOrNull ?? imgs0.where((e) => pref0.hasMatch(e.name)).firstOrNull ?? imgs0.firstOrNull;
         for (final e in audio) {
           out.add(AlbumDraft(
             key: '${full.join('/')}/${e.name}',
@@ -489,10 +489,10 @@ class KoofrClient {
         final images = entries
             .where((e) => !e.isDir && _imageExt.any((x) => e.name.toLowerCase().endsWith(x)))
             .toList();
-        final pref = RegExp(r'^(cover|folder|front|album|artwork|portada|car[aá]tula)(\s*\d+)?\.', caseSensitive: false);
-        final art = images.where((e) => pref.hasMatch(e.name)).firstOrNull ?? images.firstOrNull;
+        final pref = RegExp(r'^(cover|folder|front|album|artwork|portada|car[aá]tula)(\s*(\d+|hd))?\.', caseSensitive: false);
+        final art = images.where((e) => pref.hasMatch(e.name) && RegExp(r'\bhd\.', caseSensitive: false).hasMatch(e.name)).firstOrNull ?? images.where((e) => pref.hasMatch(e.name)).firstOrNull ?? images.firstOrNull;
         // Libreto: resto de imágenes y PDFs, más los de subcarpetas "Libreto", "Booklet"…
-        final imgs = images.where((e) => e != art).toList()
+        final imgs = images.where((e) => e != art && !(pref.hasMatch(e.name) && art != null && pref.hasMatch(art.name))).toList()
           ..sort((a, b) => naturalCompare(a.name, b.name));
         final pdfs = entries.where((e) => !e.isDir && e.name.toLowerCase().endsWith('.pdf')).toList()
           ..sort((a, b) => naturalCompare(a.name, b.name));
