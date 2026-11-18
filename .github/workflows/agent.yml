@@ -3,7 +3,6 @@ name: Agente de la nube
 on:
   schedule:
     - cron: "17 6 * * *"
-    - cron: "37 */2 * * *"
   workflow_dispatch:
     inputs:
       max_albums:
@@ -32,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: ¿Hay que correr? (diario, manual o pedido desde la app)
+      - name: Corrida diaria (honra lo pedido desde la app)
         id: check
         run: |
           pip install -q requests

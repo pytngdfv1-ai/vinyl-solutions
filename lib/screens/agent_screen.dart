@@ -419,7 +419,7 @@ class _AgentScreenState extends State<AgentScreen> {
             .send();
       }
       setState(() => _ordenMsg = r.statusCode >= 200 && r.statusCode < 300
-          ? 'Pedido guardado. El agente lo toma en la próxima revisión (cada 2 horas como máximo) y verás el resultado al actualizar.'
+          ? 'Pedido guardado. El agente lo toma en su corrida de la madrugada (una por día, 03:17) y verás el resultado al actualizar.'
           : 'No se pudo guardar el pedido (${r.statusCode}).');
     } catch (_) {
       setState(() => _ordenMsg = 'Sin conexión.');
@@ -432,7 +432,7 @@ class _AgentScreenState extends State<AgentScreen> {
       const Text('Pedir ejecución (sin token)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
       const Text(
-        'Deja un pedido en tu nube; el agente lo revisa cada 2 horas y corre cuando lo ve. No necesita nada más.',
+        'Deja un pedido en tu nube; el agente lo toma en su corrida diaria de la madrugada (03:17 de Uruguay). No necesita nada más.',
         style: TextStyle(color: Colors.white60, fontSize: 12),
       ),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Solo probar (no escribe nada)'), value: _dry, onChanged: (v) => setState(() => _dry = v)),
