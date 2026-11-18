@@ -13,6 +13,7 @@ import 'reel_screen.dart';
 import 'cloud_explorer_screen.dart';
 import 'stage_screen.dart';
 import 'agent_screen.dart';
+import 'novedades_screen.dart';
 import 'cover_suggest_screen.dart';
 import 'custom_discs_screen.dart';
 import 'ipod_screen.dart';
@@ -113,6 +114,14 @@ Future<void> showLibrarySettings(BuildContext context, {VinylStore? store}) asyn
               title: const Text('Objetos 3D'),
               subtitle: const Text('Elige discos y cassettes: trasera y etiqueta', style: TextStyle(fontSize: 12)),
               onTap: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => Objects3DScreen(store: store!))),
+            ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.new_releases_outlined),
+              title: const Text('Novedades'),
+              subtitle: const Text('Todas las actualizaciones, desde el principio', style: TextStyle(fontSize: 12)),
+              onTap: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => const NovedadesScreen())),
             ),
             ListTile(
               dense: true,

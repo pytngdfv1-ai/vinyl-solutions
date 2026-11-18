@@ -17,21 +17,24 @@ def out(**kw):
 
 
 def main():
+    """Corre siempre (diario o manual). Si la app pidió una ejecución (orden.json), se honra su
+    opción 'solo probar' y se marca como hecha al terminar."""
     event = os.environ.get("EVENT_NAME", "")
-    sched = os.environ.get("EVENT_SCHEDULE", "")
-    if event != "schedule" or sched == DAILY:
-        return out(run="true", dry=os.environ.get("INPUT_DRY", "false"), orden="false")
-    cfg = load_configs()[0]
-    cloud = clouds.make(cfg)
-    root = "/" + cfg.get("folder", "").strip("/") if cfg.get("folder") else ""
-    path = f"{root}/_agente/orden.json"
+    dry = os.environ.get("INPUT_DRY", "false") if event == "workflow_dispatch" else "false"
+    orden = "false"
     try:
+        cfg = load_configs()[0]
+        cloud = clouds.make(cfg)
+        root = "/" + cfg.get("folder", "").strip("/") if cfg.get("folder") else ""
+        path = f"{root}/_agente/orden.json"
         o = json.loads(cloud.get(path)) if cloud.exists(path) else {}
-    except Exception:
-        o = {}
-    if o.get("pendiente"):
-        return out(run="true", dry="true" if o.get("dry") else "false", orden="true")
-    out(run="false", dry="false", orden="false")
+        if o.get("pendiente"):
+            orden = "true"
+            if event == "schedule" and o.get("dry"):
+                dry = "true"
+    except Exception as e:
+        print("No se pudo leer orden.json:", e)
+    out(run="true", dry=dry, orden=orden)
 
 
 if __name__ == "__main__":
