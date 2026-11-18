@@ -197,12 +197,13 @@ def letras(cloud, path, files, artist, album, dry, log, maxn=20):
     for f in sorted(files, key=natural)[:80]:
         if not f.lower().endswith(organizar.AUDIO) or n >= maxn:
             continue
-        title = _track_name(f, artist)
+        art = organizar.artist_of(f) or artist
+        title = _track_name(f, art)
         stem = f.rsplit(".", 1)[0]
         if f"{stem}.lrc" in have or f"{stem}.txt" in have or not title:
             continue
         try:
-            r = requests.get("https://lrclib.net/api/get", params={"artist_name": artist, "track_name": title, "album_name": album}, headers=UA, timeout=20)
+            r = requests.get("https://lrclib.net/api/get", params={"artist_name": art, "track_name": title, "album_name": album}, headers=UA, timeout=20)
             time.sleep(.4)
             if r.status_code != 200:
                 continue

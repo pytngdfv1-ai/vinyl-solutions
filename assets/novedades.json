@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.64",
+  "titulo": "Ficha completa de cada álbum",
+  "agrega": [
+   "El agente guarda en cada carpeta un album.json con todos los metadatos (año, sello, géneros, país, temas con duración), los archivos relacionados (portadas, libreto, letras) y qué falta",
+   "Respeta lo que ya estaba escrito o editado a mano"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.63",
   "titulo": "Novedades",
   "agrega": [

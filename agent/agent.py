@@ -9,6 +9,7 @@ import time
 
 import clouds
 import extras
+import ficha
 import organizar
 import sources as src
 
@@ -158,6 +159,8 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
             res["nota"].append("libreto")
         if extras.letras(cloud, path, files, artist, album, dry, log):
             res["nota"].append("letras")
+        if ficha.actualizar(cloud, path, root, artist, album, mb, dry, log):
+            res["nota"].append("ficha")
     except Exception as e:
         log("  extras fallaron:", e)
 
@@ -247,7 +250,7 @@ def run_cloud(cfg, maxn, dry):
            f"- Metadatos nuevos: {report['metadatos']}",
            f"- Álbumes aún sin portada: {len(report['sin_portada'])}"]
     names_ = {"acentos": "Carpetas con nombre corregido (copia)", "portada_hd": "Portadas HD", "ligeras": "Versiones livianas",
-              "texto": "Textos de libretos", "libreto": "Libretos armados", "letras": "Álbumes con letras"}
+              "texto": "Textos de libretos", "libreto": "Libretos armados", "letras": "Álbumes con letras", "ficha": "Fichas album.json completadas"}
     for k, label in names_.items():
         if notas.get(k):
             inf.append(f"- {label}: {notas[k]}")
