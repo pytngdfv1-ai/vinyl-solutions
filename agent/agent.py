@@ -5,8 +5,10 @@ import json
 import os
 import re
 import sys
+import time
 
 import clouds
+import extras
 import organizar
 import sources as src
 
@@ -74,7 +76,9 @@ def process(cloud, path, files, root, st, pend, dry):
     has_back = any(BACK.match(f) for f in imgs)
     has_meta = "album.json" in files
     if has_front and has_back and has_meta:
-        return {"cover": True, "back": True, "meta": True, "nota": ["completo"]}
+        res.update(cover=True, back=True, meta=True, nota=["completo"])
+        _extras(cloud, path, files, root, artist, album, None, {}, st, dry, res)
+        return res
 
     alt = [a for a in {organizar.artist_of(f) for f in files if f.lower().endswith(organizar.AUDIO)} if a][:2]
     mb = src.musicbrainz(artist, album, alt)
@@ -133,7 +137,29 @@ def process(cloud, path, files, root, st, pend, dry):
                     pend.append((f"{artist} – {album}", "Posible contraportada (Discogs)", u))
             elif d:
                 pend.append((f"{artist} – {album}", "Revisar en Discogs", d["page"]))
+    _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
     return res
+
+
+def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res):
+    log = print
+    try:
+        if mb and extras.acentos(cloud, path, files, root, artist, album, mb, st, dry, log):
+            res["nota"].append("acentos")
+        if extras.portada_hd(cloud, path, files, imgs_caa, artist, album, dry, log):
+            res["nota"].append("portada_hd")
+        l1 = extras.ligeras(cloud, path, files, dry, log)
+        l2, t2 = extras.pdfs(cloud, path, files, dry, log)
+        if l1 or l2:
+            res["nota"].append("ligeras")
+        if t2:
+            res["nota"].append("texto")
+        if extras.libreto_armado(cloud, path, files, dry, log):
+            res["nota"].append("libreto")
+        if extras.letras(cloud, path, files, artist, album, dry, log):
+            res["nota"].append("letras")
+    except Exception as e:
+        log("  extras fallaron:", e)
 
 
 def run_cloud(cfg, maxn, dry):
@@ -156,11 +182,18 @@ def run_cloud(cfg, maxn, dry):
     todo = []
     for p, files in albums:
         s = state["albums"].get(p, {})
-        if s.get("ok") or s.get("next", "") > today:
+        if s.get("extras") and (s.get("ok") or s.get("next", "") > today):
             continue
+        if s and not s.get("extras") and s.get("ok") is False and s.get("next", "") > today and s.get("cover") and s.get("meta"):
+            pass  # sin extras aún: se procesa igual
         todo.append((p, files))
     report = {"total": len(albums), "procesados": 0, "portadas": 0, "contraportadas": 0, "metadatos": 0, "sin_portada": []}
+    t0 = time.time()
+    notas = {}
     for p, files in todo[:maxn]:
+        if time.time() - t0 > 40 * 60:
+            print("Tiempo agotado: sigue mañana.")
+            break
         pend = []
         try:
             r = process(cloud, p, files, root, state, pend, dry)
@@ -171,10 +204,12 @@ def run_cloud(cfg, maxn, dry):
         report["portadas"] += "portada" in r["nota"]
         report["contraportadas"] += "contraportada" in r["nota"]
         report["metadatos"] += "metadatos" in r["nota"]
+        for k in r["nota"]:
+            notas[k] = notas.get(k, 0) + 1
         done = r["cover"] and r["meta"]
         retry = 7 if not done else 30
         state["albums"][p] = {"ok": done and r["back"], "next": (now() + dt.timedelta(days=retry)).strftime("%Y-%m-%d"),
-                              "cover": r["cover"], "back": r["back"], "meta": r["meta"]}
+                              "cover": r["cover"], "back": r["back"], "meta": r["meta"], "extras": today}
         if pend:
             state["pendientes"][p] = pend
         else:
@@ -194,6 +229,14 @@ def run_cloud(cfg, maxn, dry):
         md.append("")
     if state.get("duplicados"):
         cloud.put(f"{AG}/duplicados.md", organizar.informe(state), "text/markdown", overwrite=True)
+    hist_path = f"{AG}/historial.json"
+    try:
+        hist = json.loads(cloud.get(hist_path)) if cloud.exists(hist_path) else []
+    except Exception:
+        hist = []
+    hist = [h for h in hist if h.get("fecha") != today][-179:]
+    hist.append({"fecha": today, "total": report["total"], "procesados": report["procesados"], "acciones": notas})
+    cloud.put(hist_path, json.dumps(hist, ensure_ascii=False).encode(), "application/json", overwrite=True)
     cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
     cloud.put(path_state, json.dumps(state, ensure_ascii=False).encode(), "application/json", overwrite=True)
     inf = [f"# Informe del agente – {today}", "",
@@ -202,7 +245,13 @@ def run_cloud(cfg, maxn, dry):
            f"- Portadas nuevas: {report['portadas']}",
            f"- Contraportadas nuevas: {report['contraportadas']}",
            f"- Metadatos nuevos: {report['metadatos']}",
-           f"- Álbumes aún sin portada: {len(report['sin_portada'])}", ""]
+           f"- Álbumes aún sin portada: {len(report['sin_portada'])}"]
+    names_ = {"acentos": "Carpetas con nombre corregido (copia)", "portada_hd": "Portadas HD", "ligeras": "Versiones livianas",
+              "texto": "Textos de libretos", "libreto": "Libretos armados", "letras": "Álbumes con letras"}
+    for k, label in names_.items():
+        if notas.get(k):
+            inf.append(f"- {label}: {notas[k]}")
+    inf.append("")
     for a, b in report["sin_portada"][:50]:
         inf.append(f"  - {a} – {b}")
     cloud.put(f"{AG}/informe.md", "\n".join(inf).encode(), "text/markdown", overwrite=True)
