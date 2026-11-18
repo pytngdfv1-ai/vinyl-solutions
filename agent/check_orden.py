@@ -32,7 +32,7 @@ def main():
             orden = "true"
             if event == "schedule" and o.get("dry"):
                 dry = "true"
-    except Exception as e:
+    except (Exception, SystemExit) as e:
         print("No se pudo leer orden.json:", e)
     out(run="true", dry=dry, orden=orden)
 
