@@ -3,6 +3,7 @@ name: Agente de la nube
 on:
   schedule:
     - cron: "17 6 * * *"
+    - cron: "37 */2 * * *"
   workflow_dispatch:
     inputs:
       max_albums:
@@ -20,20 +21,34 @@ jobs:
   agente:
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    env:
+      KOOFR_EMAIL: ${{ secrets.KOOFR_EMAIL }}
+      KOOFR_APP_PASSWORD: ${{ secrets.KOOFR_APP_PASSWORD }}
+      KOOFR_FOLDER: ${{ secrets.KOOFR_FOLDER }}
+      DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+      CLOUDS: ${{ secrets.CLOUDS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Herramientas (gratis)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng
-      - run: pip install -r agent/requirements.txt
-      - run: python agent/agent.py
+      - name: ¿Hay que correr? (diario, manual o pedido desde la app)
+        id: check
+        run: |
+          pip install -q requests
+          python agent/check_orden.py
         env:
-          KOOFR_EMAIL: ${{ secrets.KOOFR_EMAIL }}
-          KOOFR_APP_PASSWORD: ${{ secrets.KOOFR_APP_PASSWORD }}
-          KOOFR_FOLDER: ${{ secrets.KOOFR_FOLDER }}
-          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
-          CLOUDS: ${{ secrets.CLOUDS }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_DRY: ${{ github.event.inputs.dry_run }}
+      - name: Herramientas (gratis)
+        if: steps.check.outputs.run == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng
+      - if: steps.check.outputs.run == 'true'
+        run: pip install -r agent/requirements.txt
+      - if: steps.check.outputs.run == 'true'
+        run: python agent/agent.py
+        env:
           MAX_ALBUMS: ${{ github.event.inputs.max_albums }}
-          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          DRY_RUN: ${{ steps.check.outputs.dry }}
+          ORDEN: ${{ steps.check.outputs.orden }}

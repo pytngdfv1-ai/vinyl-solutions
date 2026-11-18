@@ -257,6 +257,17 @@ def run_cloud(cfg, maxn, dry):
     cloud.put(f"{AG}/informe.md", "\n".join(inf).encode(), "text/markdown", overwrite=True)
 
 
+def marcar_orden(cfg):
+    """Avisa a la app que la ejecución pedida ya se hizo."""
+    try:
+        cloud = clouds.make(cfg)
+        root = "/" + cfg.get("folder", "").strip("/") if cfg.get("folder") else ""
+        d = json.dumps({"pendiente": False, "ultima": now().strftime("%Y-%m-%d %H:%M UTC")}).encode()
+        cloud.put(f"{root}/{AG}/orden.json", d, "application/json", overwrite=True)
+    except Exception as e:
+        print("No se pudo marcar la orden:", e)
+
+
 def main():
     maxn = int(os.environ.get("MAX_ALBUMS") or 40)
     dry = (os.environ.get("DRY_RUN", "") or "").lower() in ("1", "true", "yes")
@@ -266,6 +277,8 @@ def main():
             run_cloud(cfg, maxn, dry)
         except Exception as e:
             print("Falló la nube", cfg["name"], e)
+    if (os.environ.get("ORDEN") or "") == "true":
+        marcar_orden(load_configs()[0])
 
 
 if __name__ == "__main__":
