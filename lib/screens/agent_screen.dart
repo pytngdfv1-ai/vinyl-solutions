@@ -33,24 +33,49 @@ class _AgentScreenState extends State<AgentScreen> {
     _load();
   }
 
-  String _url(String file) {
+  /// Carpeta donde el agente escribe (se detecta entre variantes: Música / Musica).
+  String? _folder;
+  String _diag = '';
+
+  List<String> get _folders {
+    final f = _acc!.folder.trim();
+    return {f, f.replaceAll('ú', 'u').replaceAll('Ú', 'U'), f.replaceAll('u', 'ú'), 'Musica', 'Música', ''}.toList();
+  }
+
+  String _urlIn(String folder, String file) {
     final a = _acc!;
     final base = Uri.parse(a.baseUrl);
     final u = base.replace(pathSegments: [
       ...base.pathSegments.where((s) => s.isNotEmpty),
-      ...a.folder.split('/').where((s) => s.isNotEmpty),
+      ...folder.split('/').where((s) => s.isNotEmpty),
       '_agente',
       file,
     ]);
     return KoofrSettings.tag(u.toString(), a.id);
   }
 
+  String _url(String file) => _urlIn(_folder ?? _acc!.folder, file);
+
   Future<String?> _read(String file) async {
     try {
       return utf8.decode(await fetchBytes(_url(file)));
-    } catch (_) {
+    } catch (e) {
+      _diag += '$file: ${e.toString().replaceAll(RegExp(r'https?://\S+'), '')}\n';
       return null;
     }
+  }
+
+  Future<void> _detectFolder() async {
+    for (final f in _folders) {
+      for (final file in const ['estado.json', 'informe.md']) {
+        try {
+          await fetchBytes(_urlIn(f, file));
+          _folder = f;
+          return;
+        } catch (_) {}
+      }
+    }
+    _folder = null;
   }
 
   Future<void> _load() async {
@@ -65,6 +90,8 @@ class _AgentScreenState extends State<AgentScreen> {
       _loading = true;
       _error = null;
     });
+    _diag = '';
+    await _detectFolder();
     final r = await Future.wait([_read('informe.md'), _read('pendientes.md'), _read('estado.json'), _read('historial.json')]);
     if (!mounted) return;
     setState(() {
@@ -81,7 +108,10 @@ class _AgentScreenState extends State<AgentScreen> {
         _hist = [];
       }
       _loading = false;
-      if (r.every((x) => x == null)) _error = 'El agente aún no escribió nada en la nube (carpeta _agente).';
+      if (r.every((x) => x == null)) {
+        _error = 'No encuentro la carpeta _agente en tu nube (probé: ${_folders.where((f) => f.isNotEmpty).join(', ')}).\n'
+            'Si el agente aún no corrió, usa la pestaña Ejecutar.\n\n$_diag';
+      }
     });
   }
 
@@ -120,7 +150,7 @@ class _AgentScreenState extends State<AgentScreen> {
 
   // ---- Resumen ----
   Widget _resumen() {
-    if (_informe.isEmpty) return _msg(_error ?? 'Sin informe todavía.');
+    if (_informe.isEmpty) return ListView(padding: const EdgeInsets.all(20), children: [Text(_error ?? 'Sin informe todavía.')]);
     final lines = _informe.split('\n');
     return ListView(padding: const EdgeInsets.all(16), children: [
       for (final l in lines)
@@ -369,10 +399,47 @@ class _AgentScreenState extends State<AgentScreen> {
     }
   }
 
+  String? _ordenMsg;
+
+  Future<void> _pedir() async {
+    if (_acc == null) return;
+    setState(() => _ordenMsg = 'Enviando pedido…');
+    final folder = _folder ?? _acc!.folder;
+    try {
+      final dir = _urlIn(folder, 'x').split('#').first;
+      final target = Uri.parse(dir.substring(0, dir.length - 1) + 'orden.json');
+      final r = await http.put(
+        target,
+        headers: {..._acc!.headers, 'Content-Type': 'application/json'},
+        body: utf8.encode(jsonEncode({'pendiente': true, 'dry': _dry, 'pedido': DateTime.now().toUtc().toIso8601String()})),
+      );
+      if (r.statusCode == 404 || r.statusCode == 409) {
+        // La carpeta _agente puede no existir todavía.
+        await http.Request('MKCOL', Uri.parse(dir.substring(0, dir.length - 1).replaceFirst(RegExp(r'/?$'), '/')))
+            .send();
+      }
+      setState(() => _ordenMsg = r.statusCode >= 200 && r.statusCode < 300
+          ? 'Pedido guardado. El agente lo toma en la próxima revisión (cada 2 horas como máximo) y verás el resultado al actualizar.'
+          : 'No se pudo guardar el pedido (${r.statusCode}).');
+    } catch (_) {
+      setState(() => _ordenMsg = 'Sin conexión.');
+    }
+  }
+
   Widget _ejecutar() {
     _loadToken();
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Ejecutar el agente ahora', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      const Text('Pedir ejecución (sin token)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      const Text(
+        'Deja un pedido en tu nube; el agente lo revisa cada 2 horas y corre cuando lo ve. No necesita nada más.',
+        style: TextStyle(color: Colors.white60, fontSize: 12),
+      ),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Solo probar (no escribe nada)'), value: _dry, onChanged: (v) => setState(() => _dry = v)),
+      FilledButton.icon(onPressed: _pedir, icon: const Icon(Icons.schedule_send), label: const Text('Pedir ejecución')),
+      if (_ordenMsg != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_ordenMsg!)),
+      const Divider(height: 36),
+      const Text('Ejecutar al instante (con token)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
       const Text(
         'Corre solo todos los días. Para lanzarlo a mano pega un token de GitHub '
