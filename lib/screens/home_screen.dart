@@ -20,6 +20,7 @@ import '../widgets/ring_360.dart';
 import '../data/koofr_settings.dart';
 import 'about_screen.dart';
 import 'guide_screen.dart';
+import 'browse_screen.dart';
 import 'duplicates_screen.dart';
 import 'playlist_screens.dart';
 import 'search_screen.dart';
@@ -202,6 +203,11 @@ class _HomeScreenState extends State<HomeScreen> {
             backgroundColor: AppColors.ink,
             title: const Text('Mi Biblioteca'),
             actions: [
+              IconButton(
+                tooltip: 'Hojear',
+                icon: const Icon(Icons.grid_view, size: 20),
+                onPressed: () => _push(BrowseScreen(store: widget.store)),
+              ),
               IconButton(
                 tooltip: 'Guía',
                 icon: const Icon(Icons.help_outline, size: 20),

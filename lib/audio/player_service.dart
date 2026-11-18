@@ -7,12 +7,19 @@ import 'package:just_audio/just_audio.dart';
 import '../data/equalizer.dart';
 import '../data/koofr_settings.dart';
 import '../data/levels.dart';
+import '../data/track_durations.dart';
 import '../models/vinyl.dart';
 
 /// Reproductor único. La música sigue sonando aunque se cierre la pantalla
 /// del disco (para buscar otro en la biblioteca).
 class PlayerService {
   PlayerService._() {
+    TrackDurations.load();
+    player.durationStream.listen((d) {
+      final v = nowPlaying.value;
+      final i = player.currentIndex;
+      if (d != null && v != null && i != null) TrackDurations.learn(v.id, i, d.inMilliseconds, v.trackUrls.length);
+    });
     player.playingStream.listen((p) {
       if (p && !_levelsStarted) {
         _levelsStarted = true;
