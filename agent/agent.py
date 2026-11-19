@@ -324,7 +324,7 @@ def marcar_orden(cfg):
 
 
 def main():
-    maxn = int(os.environ.get("MAX_ALBUMS") or 40)
+    maxn = int(os.environ.get("MAX_ALBUMS") or 300)  # el tope real es el reloj (40 min)
     dry = (os.environ.get("DRY_RUN", "") or "").lower() in ("1", "true", "yes")
     for cfg in load_configs():
         print("== Nube:", cfg["name"])

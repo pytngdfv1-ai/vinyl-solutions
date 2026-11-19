@@ -2,12 +2,13 @@ name: Agente de la nube
 
 on:
   schedule:
-    - cron: "17 6 * * *"
+    - cron: "17 6 * * *"   # 03:17 Uruguay (diaria, siempre)
+    - cron: "17 18 * * *"  # 15:17 Uruguay (segunda corrida, solo hasta el 26-nov-2026)
   workflow_dispatch:
     inputs:
       max_albums:
         description: "Máximo de álbumes por corrida"
-        default: "40"
+        default: "300"
       dry_run:
         description: "Solo probar (no escribe)"
         default: "false"
