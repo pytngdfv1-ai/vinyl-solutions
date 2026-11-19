@@ -1,5 +1,18 @@
 [
  {
+  "v": "1.67",
+  "titulo": "Ficha de información y avisos",
+  "agrega": [
+   "Ficha completa del álbum o tema (botón de información): año, sello, géneros y país editables; lista de temas con letras",
+   "Lo que falta aparece con ✗ rojo; al tocarlo te lleva al campo",
+   "Agente → Pendientes: lista Por completar con enlaces que abren la ficha en el campo que falta",
+   "Ajustes → Espacio en las nubes: total y usado de cada nube",
+   "Hojear busca la portada de los discos que no la tenían, igual que las bibliotecas",
+   "Aviso dentro de la app cuando hay una versión nueva (lo deja el agente en la nube)"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.66",
   "titulo": "Menús de Reproductores y Bibliotecas",
   "agrega": [
