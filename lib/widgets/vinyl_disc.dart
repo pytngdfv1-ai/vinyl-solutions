@@ -13,6 +13,7 @@ import 'wear_painter.dart';
 
 import '../data/cover_color.dart';
 import '../models/vinyl.dart';
+import '../models/vinyl_extras.dart';
 import 'cover_art.dart';
 
 /// Disco de vinilo ÚNICO: se usa igual al salir de la funda (open_animation) y sobre el plato
@@ -329,6 +330,16 @@ class _DiscLabelState extends State<DiscLabel> {
             alignment: Alignment.center,
             children: [
               ClipOval(child: ColoredBox(color: base, child: SizedBox(width: d, height: d))),
+              // Sello real del disco (foto hecha por el agente): gira con el plato.
+              if (v.labelUrl != null)
+                ClipOval(
+                  child: SizedBox(
+                    width: d,
+                    height: d,
+                    child: buildCoverImage(v.labelUrl!, cacheWidth: 400, fit: BoxFit.cover, fallback: const SizedBox()),
+                  ),
+                ),
+              if (v.labelUrl == null) ...[
               SizedBox(
                 width: d * 0.60,
                 height: d * 0.60,
@@ -362,6 +373,7 @@ class _DiscLabelState extends State<DiscLabel> {
                       child: Image.asset('assets/icon/app_icon.png', width: d * 0.11, height: d * 0.11, fit: BoxFit.cover),
                     ),
                   ),
+              ],
               // Agujero central con aro.
               Container(
                 width: d * 0.085,

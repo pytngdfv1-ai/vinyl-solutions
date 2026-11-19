@@ -10,6 +10,7 @@ import time
 import clouds
 import extras
 import ficha
+import visual
 import organizar
 import sources as src
 
@@ -81,15 +82,25 @@ def process(cloud, path, files, root, st, pend, dry):
         _extras(cloud, path, files, root, artist, album, None, {}, st, dry, res)
         return res
 
+    intento = (st.get("albums", {}).get(path, {}) or {}).get("intento", 0)
     alt = [a for a in {organizar.artist_of(f) for f in files if f.lower().endswith(organizar.AUDIO)} if a][:2]
     mb = src.musicbrainz(artist, album, alt)
     fuente = "MusicBrainz"
     if not mb and not has_meta:
         # Respaldo: iTunes / Deezer (sin id de MusicBrainz).
-        for art in [artist, *alt]:
-            mb = src.itunes_meta(art, album) or src.deezer_meta(art, album)
+        # Reintento inteligente: cada intento cambia el orden de artistas y de fuentes.
+        arts = [artist, *alt]
+        fuentes = [src.itunes_meta, src.deezer_meta]
+        if intento % 2:
+            arts.reverse()
+            fuentes.reverse()
+        for art in arts:
+            for fn in fuentes:
+                mb = fn(art, album)
+                if mb:
+                    fuente = "iTunes" if fn is src.itunes_meta else "Deezer"
+                    break
             if mb:
-                fuente = "iTunes/Deezer"
                 break
     imgs_caa = src.caa(mb["mbid"], mb.get("rgid")) if mb and mb.get("mbid") else {}
 
@@ -107,7 +118,13 @@ def process(cloud, path, files, root, st, pend, dry):
     if has_front:
         res["cover"] = True
     else:
-        url = imgs_caa.get("front") or src.itunes(artist, album) or src.deezer(artist, album)
+        cands = [lambda: imgs_caa.get("front"), lambda: src.itunes(artist, album), lambda: src.deezer(artist, album)]
+        k = intento % len(cands)
+        url = None
+        for fn in cands[k:] + cands[:k]:
+            url = fn()
+            if url:
+                break
         d = None
         if not url:
             d = src.discogs(artist, album)
@@ -159,10 +176,39 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
             res["nota"].append("libreto")
         if extras.letras(cloud, path, files, artist, album, dry, log):
             res["nota"].append("letras")
-        if ficha.actualizar(cloud, path, root, artist, album, mb, dry, log):
+        viejo = ficha._leer(cloud, f"{path}/album.json")
+        mb_v = mb if mb and mb.get("mbid") else ({k: viejo.get(k) for k in ("mbid", "formato", "generos", "año")} if viejo.get("mbid") else None)
+        imgs_all = src.caa_all(mb_v["mbid"], mb_v.get("rgid")) if mb_v else None
+        vis, acc = visual.calcular(cloud, path, files, mb_v, imgs_all, viejo, dry, log)
+        for a in acc:
+            res["nota"].append(a)
+        if ficha.actualizar(cloud, path, root, artist, album, mb, dry, log, visual=vis):
             res["nota"].append("ficha")
     except Exception as e:
         log("  extras fallaron:", e)
+
+
+def build_index(cloud, albums, root):
+    """indice.json: todos los discos con año, idioma, tipo y estado (la app lo usa para la línea de tiempo)."""
+    items = []
+    for path, files in albums:
+        artist, album = names(path, root)
+        j = ficha._leer(cloud, f"{path}/album.json") if "album.json" in files else {}
+        parts = [x for x in path[len(root):].split("/") if x]
+        audio = [f for f in files if f.lower().endswith(organizar.AUDIO)]
+        items.append({
+            "ruta": path[len(root):],
+            "artista": j.get("artista") or artist,
+            "titulo": j.get("titulo") or album,
+            "año": j.get("año"),
+            "idioma": j.get("idioma") or (parts[0] if parts else None),
+            "tipo": j.get("tipo"),
+            "temas": len(j.get("temas") or []) or len(audio),
+            "portada": any(FRONT.match(f) for f in files),
+            "contraportada": any(BACK.match(f) for f in files),
+            "completo": (j.get("completitud") or {}).get("completo"),
+        })
+    return items
 
 
 def run_cloud(cfg, maxn, dry):
@@ -212,7 +258,8 @@ def run_cloud(cfg, maxn, dry):
         done = r["cover"] and r["meta"]
         retry = 7 if not done else 30
         state["albums"][p] = {"ok": done and r["back"], "next": (now() + dt.timedelta(days=retry)).strftime("%Y-%m-%d"),
-                              "cover": r["cover"], "back": r["back"], "meta": r["meta"], "extras": today}
+                              "cover": r["cover"], "back": r["back"], "meta": r["meta"], "extras": today,
+                                  "intento": 0 if (r["cover"] and r["meta"]) else (state["albums"].get(p, {}).get("intento", 0) + 1)}
         if pend:
             state["pendientes"][p] = pend
         else:
@@ -240,6 +287,11 @@ def run_cloud(cfg, maxn, dry):
     hist = [h for h in hist if h.get("fecha") != today][-179:]
     hist.append({"fecha": today, "total": report["total"], "procesados": report["procesados"], "acciones": notas})
     cloud.put(hist_path, json.dumps(hist, ensure_ascii=False).encode(), "application/json", overwrite=True)
+    try:
+        idx = {"actualizado": today, "albums": build_index(cloud, albums, root)}
+        cloud.put(f"{AG}/indice.json", json.dumps(idx, ensure_ascii=False).encode(), "application/json", overwrite=True)
+    except Exception as e:
+        print("Índice falló:", e)
     cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
     cloud.put(path_state, json.dumps(state, ensure_ascii=False).encode(), "application/json", overwrite=True)
     inf = [f"# Informe del agente – {today}", "",
@@ -250,7 +302,7 @@ def run_cloud(cfg, maxn, dry):
            f"- Metadatos nuevos: {report['metadatos']}",
            f"- Álbumes aún sin portada: {len(report['sin_portada'])}"]
     names_ = {"acentos": "Carpetas con nombre corregido (copia)", "portada_hd": "Portadas HD", "ligeras": "Versiones livianas",
-              "texto": "Textos de libretos", "libreto": "Libretos armados", "letras": "Álbumes con letras", "ficha": "Fichas album.json completadas"}
+              "texto": "Textos de libretos", "libreto": "Libretos armados", "letras": "Álbumes con letras", "ficha": "Fichas album.json completadas", "sello": "Fotos de sello/cassette", "miniatura": "Miniaturas de portada", "paleta": "Paletas de color"}
     for k, label in names_.items():
         if notas.get(k):
             inf.append(f"- {label}: {notas[k]}")

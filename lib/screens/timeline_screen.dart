@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/agent_index.dart';
 import '../data/cover_lookup.dart';
 import '../data/musicbrainz.dart';
 import '../data/timeline_pdf.dart';
@@ -23,6 +24,7 @@ class TimelineScreen extends StatefulWidget {
 class _TimelineScreenState extends State<TimelineScreen> {
   static const _key = 'timeline_years_v1';
   Map<String, int> _found = {};
+  Map<String, int> _index = {};
   bool _newestFirst = false;
   bool _busy = false;
   int _done = 0, _total = 0;
@@ -41,9 +43,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
         setState(() => _found = {for (final e in (jsonDecode(raw) as Map).entries) e.key as String: (e.value as num).toInt()});
       }
     } catch (_) {}
+    // Años ya calculados por el agente (indice.json): línea de tiempo al instante.
+    final idx = await AgentIndex.years();
+    if (mounted && idx.isNotEmpty) setState(() => _index = idx);
   }
 
-  int _year(Vinyl v) => v.year > 0 ? v.year : (_found[v.id] ?? 0);
+  int _year(Vinyl v) => v.year > 0 ? v.year : (_found[v.id] ?? _index[AgentIndex.key(v.artist, v.title)] ?? 0);
 
   List<Vinyl> get _all => [for (final v in widget.store.items) if (!v.isDivider) v];
 

@@ -9,7 +9,7 @@ import extras
 import organizar
 
 ESQUEMA = 2
-AGENT_KEYS = {"esquema", "temas", "archivos", "completitud", "revisado", "tipo", "idioma", "formatos_audio"}
+AGENT_KEYS = {"visual", "esquema", "temas", "archivos", "completitud", "revisado", "tipo", "idioma", "formatos_audio"}
 VACIO = (None, "", [], {})
 
 
@@ -93,7 +93,7 @@ def construir(cloud, path, root, artist, album, mb):
     return n
 
 
-def actualizar(cloud, path, root, artist, album, mb, dry, log):
+def actualizar(cloud, path, root, artist, album, mb, dry, log, visual=None):
     """Escribe o completa album.json. Devuelve True si cambió."""
     if dry:
         return False
@@ -102,6 +102,8 @@ def actualizar(cloud, path, root, artist, album, mb, dry, log):
     if viejo.get("esquema") == ESQUEMA and viejo.get("revisado", "") >= datetime.now(timezone.utc).strftime("%Y-%m-%d")[:8] + "00" and not mb:
         return False
     nuevo = construir(cloud, path, root, artist, album, mb)
+    if visual:
+        nuevo["visual"] = visual
     res = dict(viejo)
     for k, v in nuevo.items():
         if k in AGENT_KEYS or res.get(k) in VACIO:

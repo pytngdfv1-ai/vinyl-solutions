@@ -137,6 +137,21 @@ def caa(mbid, rgid=None):
     return out
 
 
+def caa_all(mbid, rgid=None):
+    """Imágenes de Cover Art Archive por tipo: {'medium': url, 'spine': url, 'poster': url, ...}."""
+    out = {}
+    for kind, ident in (("release", mbid), ("release-group", rgid)):
+        if not ident:
+            continue
+        d = _json(f"https://coverartarchive.org/{kind}/{ident}")
+        for im in (d or {}).get("images", []):
+            for t in im.get("types", []):
+                out.setdefault(t.lower(), (im.get("thumbnails") or {}).get("1200") or im.get("image"))
+        if out:
+            break
+    return out
+
+
 def itunes(artist, album):
     d = _json("https://itunes.apple.com/search", {"term": f"{artist} {album}", "entity": "album", "limit": 5})
     for r in (d or {}).get("results", []):
