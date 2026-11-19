@@ -7,6 +7,9 @@ import clouds
 from agent import load_configs
 
 DAILY = "17 6 * * *"
+SEGUNDA = "17 18 * * *"
+# Segunda corrida diaria solo durante una semana; después vuelve a una por día.
+SEGUNDA_HASTA = (2026, 11, 26)
 
 
 def out(**kw):
@@ -20,6 +23,11 @@ def main():
     """Corre siempre (diario o manual). Si la app pidió una ejecución (orden.json), se honra su
     opción 'solo probar' y se marca como hecha al terminar."""
     event = os.environ.get("EVENT_NAME", "")
+    if event == "schedule" and os.environ.get("EVENT_SCHEDULE") == SEGUNDA:
+        import datetime
+        if datetime.datetime.utcnow().date() > datetime.date(*SEGUNDA_HASTA):
+            out(run="false", dry="false", orden="false")
+            return
     dry = os.environ.get("INPUT_DRY", "false") if event == "workflow_dispatch" else "false"
     orden = "false"
     try:
