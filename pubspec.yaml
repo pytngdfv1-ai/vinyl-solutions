@@ -43,6 +43,10 @@ flutter:
     - assets/models3d/ipod_front.webp
     - assets/models3d/gear/
     - assets/models3d/lupa/
+    - assets/models3d/players/
+    - assets/models3d/covers_search/
+    - assets/models3d/disc/
+    - assets/models3d/k7/
   shaders:
     - shaders/vinyl_sheen.frag
   fonts:
