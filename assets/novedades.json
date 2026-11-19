@@ -1,5 +1,17 @@
 [
  {
+  "v": "1.65",
+  "titulo": "Agente más completo",
+  "agrega": [
+   "El agente deja un índice de toda la biblioteca (indice.json): la línea de tiempo carga los años al instante",
+   "Miniaturas de portada de 300 px para listas más rápidas",
+   "Fotos reales del sello del vinilo/CD y del cassette de cada edición: el sello gira en el disco y el cassette usa su carcasa real",
+   "Paleta de colores, contraste de texto recomendado y tipografía sugerida por álbum (en album.json)",
+   "Reintento inteligente: cada intento usa una fuente distinta"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.64",
   "titulo": "Ficha completa de cada álbum",
   "agrega": [
