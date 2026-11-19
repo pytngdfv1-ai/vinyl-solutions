@@ -129,6 +129,30 @@ class KoofrClient {
     return segs.length >= root.length ? segs.sublist(root.length) : segs;
   }
 
+  /// Espacio de la cuenta: (usado, disponible) en bytes, o null si el servidor no lo informa.
+  Future<(int, int?)?> quota() async {
+    for (final u in [_musicDir(), _root]) {
+      try {
+        final req = http.Request('PROPFIND', u)
+          ..headers.addAll({...settings.headers, 'Depth': '0', 'Content-Type': 'application/xml'})
+          ..body = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
+              '<d:quota-used-bytes/><d:quota-available-bytes/></d:prop></d:propfind>';
+        final res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 30)));
+        if (res.statusCode != 207) continue;
+        final doc = XmlDocument.parse(res.body);
+        int? used, avail;
+        for (final e in doc.findAllElements('quota-used-bytes', namespace: '*')) {
+          used = int.tryParse(e.innerText.trim());
+        }
+        for (final e in doc.findAllElements('quota-available-bytes', namespace: '*')) {
+          avail = int.tryParse(e.innerText.trim());
+        }
+        if (used != null) return (used, avail);
+      } catch (_) {}
+    }
+    return null;
+  }
+
   /// Carpetas de primer nivel de la carpeta raíz (destinos posibles).
   Future<List<String>> topFolders() async {
     final entries = await _list(_musicDir());

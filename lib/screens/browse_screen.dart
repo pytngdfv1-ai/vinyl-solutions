@@ -4,7 +4,8 @@ import '../audio/player_service.dart';
 import '../data/cajon.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
-import '../widgets/cover_art.dart';
+import '../widgets/lookup_cover.dart';
+import 'info_screen.dart';
 import 'library_actions.dart';
 
 /// Hojear: portadas y fichas de las mismas bibliotecas, sin sonido salvo que lo pidas.
@@ -42,7 +43,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
         initialChildSize: .78,
         maxChildSize: .95,
         builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.all(18), children: [
-          Center(child: SizedBox(width: 220, height: 220, child: CoverArt(vinyl: v, radius: 8))),
+          Center(child: SizedBox(width: 220, height: 220, child: LookupCover(vinyl: v, radius: 8))),
           const SizedBox(height: 14),
           Text(v.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
           Text(v.artist, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 15)),
@@ -65,6 +66,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
                   openStage(context, widget.store, v);
                 },
               ),
+            ),
+            const SizedBox(width: 10),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.article_outlined),
+              label: const Text('Info'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InfoScreen(vinyl: v))),
             ),
             const SizedBox(width: 10),
             OutlinedButton.icon(
@@ -129,7 +136,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
               padding: const EdgeInsets.all(10),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 130, mainAxisSpacing: 8, crossAxisSpacing: 8),
               itemCount: list.length,
-              itemBuilder: (_, i) => GestureDetector(onTap: () => _ficha(list[i]), child: CoverArt(vinyl: list[i], radius: 6)),
+              itemBuilder: (_, i) => GestureDetector(onTap: () => _ficha(list[i]), child: LookupCover(vinyl: list[i])),
             ),
     );
   }
