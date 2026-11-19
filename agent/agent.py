@@ -207,8 +207,26 @@ def build_index(cloud, albums, root):
             "portada": any(FRONT.match(f) for f in files),
             "contraportada": any(BACK.match(f) for f in files),
             "completo": (j.get("completitud") or {}).get("completo"),
+            "falta": (j.get("completitud") or {}).get("falta") or [],
         })
     return items
+
+
+def _version(cloud):
+    """version.json: versión más reciente de la app (la app avisa si hay una nueva)."""
+    try:
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        ver = open(os.path.join(base, "VERSION")).read().strip()
+        titulo = ""
+        try:
+            nov = json.load(open(os.path.join(base, "assets", "novedades.json"), encoding="utf-8"))
+            titulo = nov[0].get("titulo", "")
+        except Exception:
+            pass
+        d = {"version": ver, "titulo": titulo, "url": "https://github.com/pytngdfv1-ai/vinyl-solutions/releases/tag/latest"}
+        cloud.put(f"{AG}/version.json", json.dumps(d, ensure_ascii=False).encode(), "application/json", overwrite=True)
+    except Exception as e:
+        print("version.json falló:", e)
 
 
 def run_cloud(cfg, maxn, dry):
@@ -289,6 +307,7 @@ def run_cloud(cfg, maxn, dry):
     cloud.put(hist_path, json.dumps(hist, ensure_ascii=False).encode(), "application/json", overwrite=True)
     try:
         idx = {"actualizado": today, "albums": build_index(cloud, albums, root)}
+        _version(cloud)
         cloud.put(f"{AG}/indice.json", json.dumps(idx, ensure_ascii=False).encode(), "application/json", overwrite=True)
     except Exception as e:
         print("Índice falló:", e)

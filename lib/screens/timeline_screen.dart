@@ -4,12 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/agent_index.dart';
-import '../data/cover_lookup.dart';
 import '../data/musicbrainz.dart';
 import '../data/timeline_pdf.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
-import '../widgets/cover_art.dart';
+import '../widgets/lookup_cover.dart';
 import 'library_actions.dart';
 
 /// Línea de tiempo: la biblioteca ordenada por año de lanzamiento, con los años detectados.
@@ -91,7 +90,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       // Las portadas que faltan se completan con las encontradas en la pantalla.
       for (final e in byYear.entries) {
         for (var i = 0; i < e.value.length; i++) {
-          final u = _TlCover.found[e.value[i].id];
+          final u = LookupCover.found[e.value[i].id];
           if (e.value[i].coverUrl == null && u != null) e.value[i] = e.value[i].copyWith(coverUrl: u);
         }
       }
@@ -186,51 +185,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (_, i) => GestureDetector(
                 onTap: () => openStage(context, widget.store, list[i]),
-                child: SizedBox(width: 96, height: 96, child: _TlCover(vinyl: list[i])),
+                child: SizedBox(width: 96, height: 96, child: LookupCover(vinyl: list[i])),
               ),
             ),
           ),
         ),
       ]),
     );
-  }
-}
-
-/// Portada de la línea de tiempo: si el disco no la tiene guardada, la busca en internet
-/// (una vez, con memoria) para que se vea igual que en las bibliotecas.
-class _TlCover extends StatefulWidget {
-  const _TlCover({required this.vinyl});
-  final Vinyl vinyl;
-  static final Map<String, String> found = {};
-  static final Set<String> _tried = {};
-
-  @override
-  State<_TlCover> createState() => _TlCoverState();
-}
-
-class _TlCoverState extends State<_TlCover> {
-  @override
-  void initState() {
-    super.initState();
-    _find();
-  }
-
-  Future<void> _find() async {
-    final v = widget.vinyl;
-    if (v.coverUrl != null || v.isDivider || !_TlCover._tried.add(v.id)) return;
-    try {
-      final hit = await CoverLookup.find(artist: v.artist, albums: [v.title], tracks: v.tracks, trackFirst: v.single);
-      if (hit != null) {
-        _TlCover.found[v.id] = hit.url;
-        if (mounted) setState(() {});
-      }
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final v = widget.vinyl;
-    final u = v.coverUrl == null ? _TlCover.found[v.id] : null;
-    return CoverArt(vinyl: u == null ? v : v.copyWith(coverUrl: u), radius: 6);
   }
 }

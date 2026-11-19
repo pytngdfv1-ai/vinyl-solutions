@@ -10,6 +10,7 @@ import '../data/vinyl_store.dart';
 import 'cover_studio_screen.dart';
 import 'cover_suggest_screen.dart';
 import 'equalizer_screen.dart';
+import '../data/update_notice.dart';
 import 'menu_ring_screen.dart';
 import 'mode_screen.dart';
 import '../data/play_mode.dart';
@@ -59,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _announceNew();
       GuideScreen.showFirstTime(context);
+      UpdateNotice.check(context);
     });
   }
 

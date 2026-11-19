@@ -5,13 +5,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../data/agent_index.dart';
+import '../data/album_json.dart';
 import '../data/fetch_bytes.dart';
 import '../data/koofr_client.dart';
 import '../data/koofr_settings.dart';
+import '../data/vinyl_store.dart';
+import '../models/vinyl.dart';
+import 'info_screen.dart';
 
 /// Todo lo del agente de la nube: resumen, pendientes, duplicados, historial, tareas y ejecutar.
 class AgentScreen extends StatefulWidget {
-  const AgentScreen({super.key});
+  const AgentScreen({super.key, this.store});
+  final VinylStore? store;
 
   @override
   State<AgentScreen> createState() => _AgentScreenState();
@@ -25,6 +31,7 @@ class _AgentScreenState extends State<AgentScreen> {
   String _pendientes = '';
   Map<String, dynamic> _estado = {};
   List<dynamic> _hist = [];
+  List<Map<String, dynamic>> _faltas = [];
 
   @override
   void initState() {
@@ -93,8 +100,13 @@ class _AgentScreenState extends State<AgentScreen> {
     _diag = '';
     await _detectFolder();
     final r = await Future.wait([_read('informe.md'), _read('pendientes.md'), _read('estado.json'), _read('historial.json')]);
+    final idx = await AgentIndex.entries(refresh: true);
     if (!mounted) return;
     setState(() {
+      _faltas = [
+        for (final e in idx)
+          if (((e['falta'] as List?) ?? const []).isNotEmpty) e,
+      ];
       _informe = r[0] ?? '';
       _pendientes = r[1] ?? '';
       try {
@@ -162,6 +174,29 @@ class _AgentScreenState extends State<AgentScreen> {
   }
 
   // ---- Pendientes ----
+  /// Abre la ficha del álbum del índice, en el campo que falta.
+  void _abrirFicha(Map<String, dynamic> e, String campo) {
+    final store = widget.store;
+    Vinyl? found;
+    if (store != null) {
+      final ruta = AlbumJson.norm(('${e['ruta']}').split('/').where((x) => x.isNotEmpty));
+      for (final v in store.items) {
+        if (v.isDivider) continue;
+        final dir = AlbumJson.of(v)?.dir;
+        if (dir != null && AlbumJson.norm(dir) == ruta) {
+          found = v;
+          break;
+        }
+      }
+      found ??= store.items.where((v) => !v.isDivider && AgentIndex.key(v.artist, v.title) == AgentIndex.key('${e['artista']}', '${e['titulo']}')).firstOrNull;
+    }
+    if (found == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No encuentro ese álbum en la biblioteca. Sincroniza la nube.')));
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InfoScreen(vinyl: found!, focus: campo)));
+  }
+
   Widget _pendientesTab() {
     final items = <String, List<(String, String)>>{};
     String? cur;
@@ -174,8 +209,38 @@ class _AgentScreenState extends State<AgentScreen> {
         if (i > 0) items[cur]!.add((l.substring(2, i), l.substring(i + 2).trim()));
       }
     }
-    if (items.isEmpty) return _msg(_pendientes.isEmpty ? 'Sin datos.' : 'Nada pendiente.');
+    if (items.isEmpty && _faltas.isEmpty) return _msg(_pendientes.isEmpty ? 'Sin datos.' : 'Nada pendiente.');
     return ListView(children: [
+      if (_faltas.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Text('Por completar (${_faltas.length} álbumes) — toca para editar',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.amber)),
+        ),
+        for (final e in _faltas)
+          ExpansionTile(
+            leading: const Icon(Icons.cancel, color: Colors.redAccent, size: 20),
+            title: Text('${e['artista']} – ${e['titulo']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('Falta: ${(e['falta'] as List).join(', ')}', style: const TextStyle(fontSize: 12)),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(spacing: 8, runSpacing: 4, children: [
+                    for (final f in (e['falta'] as List).cast<String>())
+                      ActionChip(
+                        avatar: const Icon(Icons.edit_outlined, size: 16),
+                        label: Text(f),
+                        onPressed: () => _abrirFicha(e, f),
+                      ),
+                  ]),
+                ),
+              ),
+            ],
+          ),
+        const Divider(height: 24),
+      ],
       for (final e in items.entries)
         ExpansionTile(
           title: Text(e.key, maxLines: 1, overflow: TextOverflow.ellipsis),
