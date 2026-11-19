@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.68",
+  "titulo": "Corrección del año",
+  "agrega": [
+   "El año (y título/artista) editado en la ficha ahora también se actualiza en la app y se conserva al sincronizar",
+   "Al abrir la ficha, si album.json ya tiene un año corregido, la app lo adopta"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.67",
   "titulo": "Ficha de información y avisos",
   "agrega": [
