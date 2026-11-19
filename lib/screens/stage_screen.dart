@@ -974,7 +974,7 @@ class DetailSheet extends StatelessWidget {
                   child: FilledButton.tonalIcon(
                     icon: const Icon(Icons.article_outlined),
                     label: const Text('Información completa y letras'),
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InfoScreen(vinyl: v))),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InfoScreen(vinyl: v, store: store))),
                   ),
                 ),
                 const SizedBox(height: 10),
