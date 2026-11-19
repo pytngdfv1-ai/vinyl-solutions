@@ -1,5 +1,18 @@
 [
  {
+  "v": "1.66",
+  "titulo": "Menús de Reproductores y Bibliotecas",
+  "agrega": [
+   "Menú principal: Reproductores, Bibliotecas, Ajustes, Buscador de portadas, Buscador de temas y Ecualizador",
+   "Icono 3D que reúne todos los reproductores; al tocarlo se elige cada uno",
+   "Menú Bibliotecas con Discos y Cassettes, ambos en anillo 360°",
+   "Nuevo icono del buscador de portadas: cajón con lupa"
+  ],
+  "quita": [
+   "Iconos sueltos de cada reproductor en el menú principal (ahora están dentro de Reproductores)"
+  ]
+ },
+ {
   "v": "1.65",
   "titulo": "Agente más completo",
   "agrega": [

@@ -38,6 +38,10 @@ const _pages = <_Page>[
       'Desliza para recorrer la guía.', icon: Icons.library_music),
   _Page('Menú principal', 'Gira el anillo con el dedo y toca un icono para entrar. Cada objeto 3D se puede girar.',
       icon: Icons.donut_large),
+  _Page('Reproductores', 'Todos los reproductores en un solo icono. Tócalo y elige: tocadiscos, deck, DJ, cinta o iPod.',
+      model: 'players'),
+  _Page('Bibliotecas', 'Entra y elige Discos o Cassettes para ver tus bibliotecas (álbumes, inglés, español y sueltos) en esa versión.',
+      model: 'crate'),
   _Page('Tocadiscos', 'Álbumes y sueltos en disco. Toca la carátula para darla vuelta y ver los temas; '
       'toca el plato para play/pausa. "Contraportada" muestra el reverso.', model: 'technics'),
   _Page('Deck de cassettes', 'Lo mismo, pero en cassette: caja, pestaña y cinta que gira.', model: 'cassette_player'),
@@ -45,7 +49,7 @@ const _pages = <_Page>[
   _Page('Cinta abierta', 'Reproduce todo con carretes que giran según la cinta restante y vúmetros con el nivel real del audio.',
       model: 'melodia'),
   _Page('Buscador de portadas', 'Cover Studio: busca, recorta y guarda portadas y contraportadas; '
-      'crea discos personalizados con collage de recortes.', model: 'crate'),
+      'crea discos personalizados con collage de recortes.', model: 'covers_search'),
   _Page('Buscador de temas y álbumes', 'Busca por tema, álbum o artista en toda tu biblioteca.', model: 'lupa'),
   _Page('Ajustes', 'Cuenta de la nube, copias de seguridad, bibliotecas y opciones. El menú se desliza para ver todo.',
       model: 'gear'),
