@@ -68,6 +68,7 @@ def main():
                 c = src.caa(mb.get("mbid"), mb.get("rgid"))
             except Exception:
                 c = {}
+        row["diag"] = f"MB={'sí' if mb else 'no'} mbid={(mb or {}).get('mbid')} CAA={sorted(c)}"
         row["Cover Art Archive"] = c.get("back")
         hit("Cover Art Archive", bool(c.get("back")))
         try:
@@ -86,6 +87,7 @@ def main():
             hit(nombre, bool(r))
         row["seg"] = round(time.time() - t, 1)
         rows.append(row)
+        print("  diag:", row["diag"], "| token Discogs:", "sí" if os.environ.get("DISCOGS_TOKEN") else "NO")
         print(f"- {row['album']}: " + " | ".join(f"{k}: {'SÍ' if row.get(k) else 'no'}" for k in
               ("Cover Art Archive", "Discogs (imágenes extra)", "Wikimedia Commons", "MercadoLibre")))
 
