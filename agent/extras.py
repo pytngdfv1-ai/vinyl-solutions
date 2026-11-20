@@ -126,7 +126,7 @@ def _ocr(pdf, d):
 
 def portada_hd(cloud, path, files, imgs_caa, artist, album, dry, log):
     """Si la portada es chica, guarda 'Portada HD.jpg' (nunca pisa la original)."""
-    if Image is None or dry or "Portada HD.jpg" in files:
+    if Image is None or dry or any(f.lower().startswith("portada hd.") for f in files):
         return False
     front = next((f for f in files if FRONT.match(f) and not re.search(r"hd\.", f, re.I)), None)
     if not front:
