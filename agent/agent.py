@@ -311,6 +311,14 @@ def run_cloud(cfg, maxn, dry):
         cloud.put(f"{AG}/indice.json", json.dumps(idx, ensure_ascii=False).encode(), "application/json", overwrite=True)
     except Exception as e:
         print("Índice falló:", e)
+    try:
+        import buscar
+        n, b, bus = buscar.construir(cloud, albums, root, names)
+        print(f"buscar.json: {n} álbumes, {b // 1024} KB")
+        import mezclas
+        print("mezclas.json:", mezclas.construir(cloud, idx["albums"], bus), "mezclas")
+    except Exception as e:
+        print("Índice de búsqueda falló:", e)
     cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
     cloud.put(path_state, json.dumps(state, ensure_ascii=False).encode(), "application/json", overwrite=True)
     inf = [f"# Informe del agente – {today}", "",
