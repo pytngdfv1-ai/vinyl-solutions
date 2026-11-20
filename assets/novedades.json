@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.71",
+  "titulo": "Resumen del agente 3D en la app",
+  "agrega": [
+   "Ajustes → Objetos 3D: cuadro con lo que hizo el agente 3D (objetos hechos, pendientes, imágenes convertidas) e informes completos"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.70",
   "titulo": "Búsqueda global, mezclas del agente y libretos",
   "agrega": [
