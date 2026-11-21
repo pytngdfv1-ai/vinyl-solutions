@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.76",
+  "titulo": "Aviso de versión al instante",
+  "agrega": [
+   "El aviso de versión nueva se publica apenas sale la actualización (antes dependía de la corrida diaria del agente)"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.75",
   "titulo": "Etiquetas iguales y disco con el icono de la app",
   "agrega": [

@@ -1,0 +1,36 @@
+name: Publicar versión en la nube
+
+# Deja _agente/version.json al día apenas sale una versión nueva (la app avisa con eso).
+on:
+  push:
+    branches: [main]
+    paths: ["VERSION"]
+  workflow_dispatch:
+
+concurrency:
+  group: version-json
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KOOFR_EMAIL: ${{ secrets.KOOFR_EMAIL }}
+      KOOFR_APP_PASSWORD: ${{ secrets.KOOFR_APP_PASSWORD }}
+      KOOFR_FOLDER: ${{ secrets.KOOFR_FOLDER }}
+      CLOUDS: ${{ secrets.CLOUDS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r agent/requirements.txt
+      - run: |
+          cd agent
+          python - <<'PY'
+          import agent as a, clouds
+          for cfg in a.load_configs():
+              a._version(clouds.make(cfg))
+              print("version.json actualizado en", cfg.get("name"))
+          PY
