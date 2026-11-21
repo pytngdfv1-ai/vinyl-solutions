@@ -8,7 +8,7 @@ import '../models/vinyl.dart';
 /// Cara de un cassette dibujado de verdad: carcasa, etiqueta de papel pegada, ventana con
 /// carretes y cinta, base con ranuras y tornillos. [side] = 'A' o 'B'.
 class CassetteFace {
-  static Future<ui.Image> build(Vinyl v, {String side = 'A', int w = 900}) async {
+  static Future<ui.Image> build(Vinyl v, {String side = 'A', int w = 900, ui.Image? cover}) async {
     final h = (w * .63).round();
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
@@ -23,26 +23,41 @@ class CassetteFace {
               .createShader(Rect.fromLTWH(0, 0, W, H)));
     c.drawRRect(shell, Paint()..style = PaintingStyle.stroke..strokeWidth = H * .012..color = const Color(0xFF55555C));
 
-    // Etiqueta de papel
-    final hue = HSLColor.fromAHSL(1, v.hue % 360, .5, .5).toColor();
-    final lab = Rect.fromLTWH(W * .07, H * .07, W * .86, H * .55);
-    final lr = RRect.fromRectAndRadius(lab, Radius.circular(H * .02));
-    c.drawRRect(lr, Paint()..color = const Color(0xFFF1EAD6));
+    // Franja de color con la portada (como en el reproductor) y papel escrito a mano arriba.
+    final strip = Rect.fromLTWH(W * .07, H * .07, W * .86, H * .55);
+    final sr = RRect.fromRectAndRadius(strip, Radius.circular(H * .02));
     c.save();
-    c.clipRRect(lr);
-    c.drawRect(Rect.fromLTWH(lab.left, lab.top, lab.width, lab.height * .24), Paint()..color = hue);
-    c.restore();
-    _text(c, side, Offset(lab.left + W * .02, lab.top + H * .005), W * .1, H * .12, w: FontWeight.w900, color: const Color(0xFFFFFFFF));
-    final title = v.single && v.tracks.isNotEmpty ? v.tracks.first : v.title;
-    _text(c, v.artist, Offset(lab.left + W * .03, lab.top + lab.height * .27), lab.width - W * .06, H * .075,
-        w: FontWeight.w800, color: const Color(0xFF1F2A44));
-    _text(c, title, Offset(lab.left + W * .03, lab.top + lab.height * .27 + H * .085), lab.width - W * .06, H * .062,
-        color: const Color(0xFF1F2A44));
-    final ruled = Paint()..color = const Color(0x553B6EA8)..strokeWidth = H * .004;
-    for (final f in [.27 + .17, .27 + .30]) {
-      final y = lab.top + lab.height * f + H * .02;
-      if (y < lab.bottom - H * .02) c.drawLine(Offset(lab.left + W * .03, y), Offset(lab.right - W * .03, y), ruled);
+    c.clipRRect(sr);
+    c.drawRect(strip, Paint()..color = HSLColor.fromAHSL(1, v.hue % 360, .35, .12).toColor());
+    if (cover != null) {
+      final s0 = math.max(strip.width / cover.width, strip.height / cover.height);
+      final dw = cover.width * s0, dh = cover.height * s0;
+      c.drawImageRect(cover, Rect.fromLTWH(0, 0, cover.width.toDouble(), cover.height.toDouble()),
+          Rect.fromCenter(center: strip.center, width: dw, height: dh), Paint()..filterQuality = FilterQuality.medium);
+      c.drawRect(strip, Paint()..color = const Color(0x77000000));
     }
+    // Papel con renglones y margen rojo
+    final paper = Path()
+      ..moveTo(strip.left, strip.top + H * .02)
+      ..lineTo(strip.right, strip.top + H * .02)
+      ..lineTo(strip.right - W * .02, strip.top + strip.height * .30)
+      ..lineTo(strip.left + W * .0, strip.top + strip.height * .30)
+      ..close();
+    c.drawPath(paper, Paint()..color = const Color(0xFFF3EEDD));
+    final ruled = Paint()..color = const Color(0x553B63C4)..strokeWidth = H * .004;
+    c.drawLine(Offset(strip.left, strip.top + strip.height * .22), Offset(strip.right, strip.top + strip.height * .22), ruled);
+    c.drawLine(Offset(strip.left + W * .05, strip.top + H * .02), Offset(strip.left + W * .05, strip.top + strip.height * .30),
+        Paint()..color = const Color(0x66D04040)..strokeWidth = H * .004);
+    final title = v.single && v.tracks.isNotEmpty ? v.tracks.first : v.title;
+    _text(c, '$title – ${v.artist}', Offset(strip.left + W * .07, strip.top + H * .022), strip.width - W * .1, H * .085,
+        w: FontWeight.w700, color: const Color(0xFF1F3C88), family: 'cursive');
+    // Lado y datos
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(strip.left + W * .015, strip.bottom - H * .1, W * .05, H * .085), const Radius.circular(2)),
+        Paint()..color = const Color(0xFF1B1B1B));
+    _text(c, side, Offset(strip.left + W * .027, strip.bottom - H * .1), W * .04, H * .075, w: FontWeight.w900, color: const Color(0xFFF2F2F2));
+    _text(c, 'NORMAL · ${v.tracks.length} T', Offset(strip.right - W * .3, strip.bottom - H * .09), W * .28, H * .05,
+        w: FontWeight.w800, color: const Color(0x99DDDDDD));
+    c.restore();
 
     // Ventana con carretes y cinta
     final win = RRect.fromRectAndRadius(Rect.fromLTWH(W * .22, H * .30, W * .56, H * .27), Radius.circular(H * .045));
@@ -95,9 +110,9 @@ class CassetteFace {
   }
 
   static void _text(Canvas c, String s, Offset at, double maxW, double size,
-      {FontWeight w = FontWeight.w500, Color color = const Color(0xFF000000)}) {
+      {FontWeight w = FontWeight.w500, Color color = const Color(0xFF000000), String? family}) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(fontSize: size, fontWeight: w, color: color)),
+      text: TextSpan(text: s, style: TextStyle(fontSize: size, fontWeight: w, color: color, fontFamily: family)),
       textDirection: TextDirection.ltr,
       maxLines: 1,
       ellipsis: '…',
