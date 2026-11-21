@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.72",
+  "titulo": "Corrección: informes del agente 3D",
+  "agrega": [
+   "Ajustes → Objetos 3D ahora encuentra los objetos y el resumen del agente 3D aunque estén fuera de la carpeta de música"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.71",
   "titulo": "Resumen del agente 3D en la app",
   "agrega": [

@@ -21,7 +21,7 @@ class AgentFiles {
   static Future<String?> readText(String name, {String dir = '_agente'}) async {
     for (final a in KoofrAccounts.list) {
       final f = a.folder.trim();
-      for (final folder in {f, f.replaceAll('ú', 'u'), f.replaceAll('u', 'ú'), 'Musica', 'Música'}) {
+      for (final folder in {f, f.replaceAll('ú', 'u'), f.replaceAll('u', 'ú'), 'Musica', 'Música', ''}) {
         try {
           final base = Uri.parse(a.baseUrl);
           final u = base.replace(pathSegments: [
