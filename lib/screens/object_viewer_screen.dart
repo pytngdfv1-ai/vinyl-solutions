@@ -48,8 +48,8 @@ class _ObjectViewerScreenState extends State<ObjectViewerScreen> with TickerProv
       _label = await Objects3D.labelImage(v, tape: _tape);
       if (!_tape) _discFace = await _makeDiscFace(_label);
       if (_tape) {
-        _tapeA = await CassetteFace.build(v);
-        _tapeB = await CassetteFace.build(v, side: 'B');
+        _tapeA = await CassetteFace.build(v, cover: _front);
+        _tapeB = await CassetteFace.build(v, side: 'B', cover: _front);
       }
     } catch (_) {}
     if (mounted) setState(() => _ready = true);

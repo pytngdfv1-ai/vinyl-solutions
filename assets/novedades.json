@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.75",
+  "titulo": "Etiquetas iguales y disco con el icono de la app",
+  "agrega": [
+   "Visor 3D del cassette: etiqueta igual a la del reproductor (letra cursiva azul, franja con la portada, A/B, NORMAL)",
+   "Menú Discos: el disco 3D lleva el icono de la app en la etiqueta"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.74",
   "titulo": "Enlace para actualizar",
   "agrega": [
