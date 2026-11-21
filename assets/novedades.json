@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.73",
+  "titulo": "Cassette real, versión en la carga y sync en segundo plano",
+  "agrega": [
+   "Visor 3D: el cassette que sale de la caja ahora es un cassette de verdad (carcasa, etiqueta, ventana con carretes y base), con lado A y B",
+   "Pantalla de carga: muestra la versión de la app y avisa si hay una actualización",
+   "Sincronizar todas las nubes ahora corre en segundo plano y puedes seguir usando la app"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.72",
   "titulo": "Corrección: informes del agente 3D",
   "agrega": [
