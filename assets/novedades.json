@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.74",
+  "titulo": "Enlace para actualizar",
+  "agrega": [
+   "Pantalla de carga y aviso de versión nueva: botón Descargar que abre la página de la última versión"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.73",
   "titulo": "Cassette real, versión en la carga y sync en segundo plano",
   "agrega": [

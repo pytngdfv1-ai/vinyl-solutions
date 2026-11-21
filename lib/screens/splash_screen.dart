@@ -27,6 +27,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   double _p = 0; // avance mostrado (suavizado)
   bool _skip = false;
   String _nueva = '';
+  String _nuevaUrl = '';
 
   @override
   void initState() {
@@ -44,7 +45,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       final j = await AgentFiles.readJson('version.json');
       final ver = (j?['version'] ?? '').toString();
       if (ver.isNotEmpty && UpdateNotice.current.isNotEmpty && UpdateNotice.isNewer(ver, UpdateNotice.current) && mounted) {
-        setState(() => _nueva = ver);
+        setState(() {
+          _nueva = ver;
+          _nuevaUrl = (j?['url'] ?? '').toString();
+        });
       }
     } catch (_) {}
   }
@@ -152,8 +156,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         if (_nueva.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
-                            child: Text('Actualización disponible: $_nueva',
-                                style: const TextStyle(color: Color(0xFFE8C14A), fontSize: 13, fontWeight: FontWeight.w600)),
+                            child: TextButton.icon(
+                              onPressed: () => UpdateNotice.open(context, _nuevaUrl),
+                              icon: const Icon(Icons.download, size: 18, color: Color(0xFFE8C14A)),
+                              label: Text('Actualización disponible: $_nueva · Descargar',
+                                  style: const TextStyle(color: Color(0xFFE8C14A), fontSize: 13, fontWeight: FontWeight.w600)),
+                            ),
                           ),
                         SizedBox(
                           height: 40,
