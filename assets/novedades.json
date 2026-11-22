@@ -3,7 +3,7 @@
   "v": "1.80",
   "titulo": "Walkman: ventana del cassette como la real",
   "agrega": [
-   "La ventana del Walkman muestra el cassette de lado, ocupando todo el hueco: etiqueta con el título, franjas rojas y carretes que giran"
+   "La ventana del Walkman muestra el cassette de lado, ocupando todo el hueco: etiqueta con el título, franjas rojas y carretes que giran; los colores de la etiqueta salen de cada portada"
   ],
   "quita": []
  },
