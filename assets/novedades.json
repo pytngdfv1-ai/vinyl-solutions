@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.79",
+  "titulo": "El agente busca más datos; APK con versión en el nombre",
+  "agrega": [
+   "El agente completa año, sello y géneros pendientes con Wikipedia, TheAudioDB y más fuentes gratis (solo rellena lo vacío)",
+   "El agente también busca contraportadas faltantes en Coveralia",
+   "El archivo del APK ahora incluye la versión en el nombre (MiBiblioteca-1.79.apk)"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.78",
   "titulo": "Walkman con el cassette que suena",
   "agrega": [

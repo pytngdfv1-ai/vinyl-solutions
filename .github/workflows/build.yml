@@ -98,11 +98,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(tr -d ' \r\n' < VERSION)
-          cp build/app/outputs/flutter-apk/app-release.apk MiBiblioteca.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "MiBiblioteca-$VER.apk"
           ok=""
           for i in 1 2 3 4 5; do
             gh release delete latest --yes --cleanup-tag || true
-            if gh release create latest MiBiblioteca.apk --title "Mi Biblioteca $VER" --notes "APK firmado. Descárgalo e instálalo encima de la versión anterior (se conserva todo)."; then
+            if gh release create latest "MiBiblioteca-$VER.apk" --title "Mi Biblioteca $VER" --notes "APK firmado. Descárgalo e instálalo encima de la versión anterior (se conserva todo)."; then
               ok=1
               break
             fi

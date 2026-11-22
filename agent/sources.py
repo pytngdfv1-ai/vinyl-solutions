@@ -232,3 +232,81 @@ def download(url):
 
 def ext_of(ctype):
     return "png" if "png" in ctype else "jpg"
+
+
+# ---------- Fuentes extra para completar año / sello / géneros ----------
+def theaudiodb_meta(artist, album):
+    for alb in album_variants(album)[:3]:
+        d = _json("https://www.theaudiodb.com/api/v1/json/2/searchalbum.php", {"s": artist, "a": alb})
+        for r in (d or {}).get("album") or []:
+            if similar(r.get("strArtist"), artist) and similar(r.get("strAlbum"), alb):
+                gen = [x for x in (r.get("strGenre"), r.get("strStyle")) if x]
+                return {"año": year_of(str(r.get("intYearReleased") or "")), "sello": r.get("strLabel") or None,
+                        "generos": list(dict.fromkeys(gen)), "fuente": "TheAudioDB"}
+    return None
+
+
+def _wiki_clean(t):
+    t = re.sub(r"<!--.*?-->", "", t, flags=re.S)
+    t = re.sub(r"<ref[^>]*?/>|<ref[^>]*?>.*?</ref>", "", t, flags=re.S)
+    t = re.sub(r"\{\{\s*(?:hlist|flatlist|plainlist|ubl|lista plana|lista horizontal)\s*\|", "{{L|", t, flags=re.I)
+    t = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", t)
+    t = re.sub(r"\{\{L\|(.*?)\}\}", lambda m: m.group(1).replace("|", ","), t, flags=re.S)
+    t = re.sub(r"\{\{[^{}]*\}\}", lambda m: " ".join(re.findall(r"\d{4}", m.group(0))[:1]), t)
+    t = re.sub(r"<[^>]+>", "", t)
+    return t.replace("'''", "").replace("''", "").strip()
+
+
+def _wiki_field(text, names):
+    m = re.search(r"\|\s*(?:" + "|".join(names) + r")\s*=\s*(.*?)(?=\n\s*\||\n\}\})", text, re.I | re.S)
+    return _wiki_clean(m.group(1)) if m else ""
+
+
+def parse_infobox(text, lang):
+    nombres = {
+        "es": (("publicación|publicacion|lanzamiento|fecha de lanzamiento|lanzado"), ("discográfica|discografica|sello"), ("género|genero|estilo")),
+        "en": (("released|release date"), ("label"), ("genre")),
+    }[lang]
+    fecha = _wiki_field(text, nombres[0].split("|"))
+    sello = _wiki_field(text, nombres[1].split("|"))
+    gen = _wiki_field(text, nombres[2].split("|"))
+    ys = re.findall(r"\b(19[0-9]{2}|20[0-9]{2})\b", fecha)
+    gens = [g.strip(" *·•\n") for g in re.split(r"[,\n/;*•·]", gen) if 1 < len(g.strip(" *·•\n")) < 40]
+    sellos = [s.strip(" *·•\n") for s in re.split(r"[,\n/;*•·]", sello) if 1 < len(s.strip(" *·•\n")) < 50]
+    return {"año": int(ys[0]) if ys else None, "sello": ", ".join(sellos[:2]) or None, "generos": list(dict.fromkeys(gens))[:4]}
+
+
+def wikipedia_meta(artist, album, lang="es"):
+    api = f"https://{lang}.wikipedia.org/w/api.php"
+    q = f"{album} {artist} {'álbum' if lang == 'es' else 'album'}"
+    d = _json(api, {"action": "query", "list": "search", "srsearch": q, "srlimit": 4, "format": "json"})
+    for r in ((d or {}).get("query") or {}).get("search", []):
+        titulo = r.get("title", "")
+        if not (similar(titulo, album) or norm(album) in norm(titulo)):
+            continue
+        p = _json(api, {"action": "parse", "page": titulo, "prop": "wikitext", "section": 0, "format": "json"})
+        text = (((p or {}).get("parse") or {}).get("wikitext") or {}).get("*", "")
+        if not text or norm(artist) not in norm(text):
+            continue
+        m = parse_infobox(text, lang)
+        if m["año"] or m["sello"] or m["generos"]:
+            m["fuente"] = f"Wikipedia ({lang})"
+            return m
+    return None
+
+
+def completar(artist, album, alts=()):
+    """Junta año / sello / géneros de varias fuentes gratis (la primera que tenga cada dato)."""
+    out = {}
+    for art in [artist, *alts][:2]:
+        for fn in (lambda a, b: wikipedia_meta(a, b, "es"), theaudiodb_meta, lambda a, b: wikipedia_meta(a, b, "en")):
+            m = fn(art, album)
+            if not m:
+                continue
+            for k in ("año", "sello", "generos"):
+                if m.get(k) and not out.get(k):
+                    out[k] = m[k]
+                    out.setdefault("fuente", m.get("fuente"))
+            if all(out.get(k) for k in ("año", "sello", "generos")):
+                return out
+    return out
