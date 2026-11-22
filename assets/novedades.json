@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.80",
+  "titulo": "Walkman: ventana del cassette como la real",
+  "agrega": [
+   "La ventana del Walkman muestra el cassette de lado, ocupando todo el hueco: etiqueta con el título, franjas rojas y carretes que giran"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.79",
   "titulo": "El agente busca más datos; APK con versión en el nombre",
   "agrega": [
