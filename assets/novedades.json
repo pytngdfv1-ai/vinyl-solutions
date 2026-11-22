@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.77",
+  "titulo": "Walkman y cassette en 3D",
+  "agrega": [
+   "Nuevo reproductor Walkman (Sony TPS-L2, modelo 3D de Avonsaku, CC BY 4.0): carretes que giran, rebobinar y avanzar manteniendo la tecla, y pilas que se gastan al escuchar (toca el indicador para cambiarlas)",
+   "Icono 3D del Walkman en Reproductores",
+   "Icono 3D de cassette (modelo de joshtmc, CC BY-SA 4.0) en Bibliotecas → Cassettes"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.76",
   "titulo": "Aviso de versión al instante",
   "agrega": [

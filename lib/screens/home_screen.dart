@@ -138,12 +138,14 @@ class _HomeScreenState extends State<HomeScreen> {
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.reel))),
         MenuRingItem('iPod', 'Rueda y pantalla', MenuIconKind.ipod, 'ipod',
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.ipod))),
+        MenuRingItem('Walkman', 'Cassette portátil con pilas', MenuIconKind.deck, 'walkman',
+            () => _push(ModeScreen(store: widget.store, mode: PlayMode.walkman))),
       ]));
 
   void _libraries() => _push(MenuRingScreen(title: 'Bibliotecas', items: [
         MenuRingItem('Discos', 'Álbumes, inglés, español y sueltos', MenuIconKind.turntable, 'disc',
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.disc, titleOverride: 'Bibliotecas · discos'))),
-        MenuRingItem('Cassettes', 'Álbumes, inglés, español y sueltos', MenuIconKind.deck, 'k7',
+        MenuRingItem('Cassettes', 'Álbumes, inglés, español y sueltos', MenuIconKind.deck, 'cassette_tape',
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.cassette, titleOverride: 'Bibliotecas · cassettes'))),
       ]));
 
