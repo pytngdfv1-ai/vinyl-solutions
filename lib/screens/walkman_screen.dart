@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../audio/player_service.dart';
+import '../data/cassette_face.dart';
+import '../data/objects3d.dart';
 import '../models/vinyl.dart';
 
 String _fmt(Duration d) {
@@ -32,6 +35,7 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
   double _battery = 1;
   int _tick = 0;
   bool _seeking = false;
+  ui.Image? _face;
 
   Vinyl get v => widget.vinyl;
   bool get _playing => _ps.player.playing && _ps.nowPlaying.value?.id == v.id;
@@ -40,6 +44,7 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
   void initState() {
     super.initState();
     _loadBattery();
+    _loadFace();
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted) return;
       if (_playing || _seeking) {
@@ -60,6 +65,18 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo reproducir')));
     }
+  }
+
+  /// Cassette que está sonando: se dibuja entero y la ventana del Walkman muestra solo su parte central.
+  Future<void> _loadFace() async {
+    try {
+      ui.Image? cover;
+      try {
+        cover = await Objects3D.loadImage(v.coverUrl);
+      } catch (_) {}
+      final f = await CassetteFace.build(v, cover: cover, w: 700);
+      if (mounted) setState(() => _face = f);
+    } catch (_) {}
   }
 
   Future<void> _loadBattery() async {
@@ -157,7 +174,7 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
                         child: AnimatedBuilder(
                           animation: _spin,
                           builder: (_, __) => CustomPaint(
-                            painter: _WindowPainter(_spin.value * 2 * math.pi * (_seeking ? 3 : 1), prog, '${idx + 1}/${v.tracks.length}'),
+                            painter: _WindowPainter(_face, _spin.value * 2 * math.pi * (_seeking ? 3 : 1), prog, '${idx + 1}/${v.tracks.length}'),
                           ),
                         ),
                       ),
@@ -237,34 +254,48 @@ class _Key extends StatelessWidget {
 }
 
 class _WindowPainter extends CustomPainter {
-  _WindowPainter(this.angle, this.prog, this.counter);
+  _WindowPainter(this.face, this.angle, this.prog, this.counter);
+  final ui.Image? face;
   final double angle, prog;
   final String counter;
 
   @override
   void paint(Canvas c, Size s) {
-    // Dos carretes en vertical; el de arriba se vacía y el de abajo se llena según el avance.
-    final r1 = s.width * (.34 - .1 * prog), r2 = s.width * (.24 + .1 * prog);
-    final p1 = Offset(s.width / 2, s.height * .27), p2 = Offset(s.width / 2, s.height * .73);
-    final tape = Paint()..color = const Color(0xFF4A3426);
-    c.drawCircle(p1, r1, tape);
-    c.drawCircle(p2, r2, tape);
-    for (final p in [p1, p2]) {
-      c.drawCircle(p, s.width * .17, Paint()..color = const Color(0xFFE9E9EC));
-      c.drawCircle(p, s.width * .11, Paint()..color = const Color(0xFF111114));
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF1B1B1E));
+    final f = face;
+    if (f == null) return;
+    // El cassette va con su eje largo en vertical: se gira 90° y se recorta la parte central (etiqueta baja, ventana y carretes).
+    final fw = f.width.toDouble(), fh = f.height.toDouble();
+    final x0 = fw * .12, cx = fw * .76;
+    final cy = cx * (s.width / s.height);       // misma proporción que la ventana
+    final y0 = fh * .43 - cy / 2;
+    c.save();
+    c.translate(s.width, 0);
+    c.rotate(math.pi / 2);
+    final hw = s.height, ww = s.width;           // espacio girado: u = alto de la ventana, v = ancho
+    c.drawImageRect(f, Rect.fromLTWH(x0, y0, cx, cy), Rect.fromLTWH(0, 0, hw, ww), Paint()..filterQuality = FilterQuality.medium);
+    final k = hw / cx;
+    // Carretes animados encima de los dibujados (mismas posiciones que en CassetteFace).
+    for (final fxr in [.36, .64]) {
+      final p = Offset((fw * fxr - x0) * k, (fh * .435 - y0) * (ww / cy));
+      final r = fh * .052 * k;
+      c.drawCircle(p, r * 1.9 * (fxr < .5 ? (1 - .3 * prog) : (.7 + .3 * prog)), Paint()..color = const Color(0xFF3B2A20));
+      c.drawCircle(p, r, Paint()..color = const Color(0xFFE9E9EC));
+      c.drawCircle(p, r * .65, Paint()..color = const Color(0xFF0B0B0D));
       for (var i = 0; i < 6; i++) {
         final a = angle + i * math.pi / 3;
-        c.drawLine(p + Offset(math.cos(a), math.sin(a)) * s.width * .11, p + Offset(math.cos(a), math.sin(a)) * s.width * .165,
-            Paint()..color = const Color(0xFFE9E9EC)..strokeWidth = 2);
+        c.drawLine(p + Offset(math.cos(a), math.sin(a)) * r * .65, p + Offset(math.cos(a), math.sin(a)) * r * .96,
+            Paint()..color = const Color(0xFFE9E9EC)..strokeWidth = math.max(1.2, r * .22));
       }
     }
+    c.restore();
     final tp = TextPainter(
-      text: TextSpan(text: counter, style: TextStyle(color: const Color(0xAAFFFFFF), fontSize: s.width * .14, fontWeight: FontWeight.w800)),
+      text: TextSpan(text: counter, style: TextStyle(color: const Color(0xAAFFFFFF), fontSize: s.width * .13, fontWeight: FontWeight.w800)),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(c, Offset((s.width - tp.width) / 2, s.height * .47));
   }
 
   @override
-  bool shouldRepaint(covariant _WindowPainter o) => o.angle != angle || o.prog != prog || o.counter != counter;
+  bool shouldRepaint(covariant _WindowPainter o) => o.face != face || o.angle != angle || o.prog != prog || o.counter != counter;
 }
