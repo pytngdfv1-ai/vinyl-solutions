@@ -12,6 +12,7 @@ import extras
 import ficha
 import visual
 import organizar
+import sueltos
 import sources as src
 
 AUDIO = (".flac", ".mp3", ".m4a", ".ogg", ".opus", ".wav", ".aac")
@@ -197,8 +198,8 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
         viejo = ficha._leer(cloud, f"{path}/album.json")
         # Limpieza: sello / géneros mal formados (pegados, "{{", paréntesis): se borran y se vuelven a completar.
         forzar = (artist.lower(), album.lower()) == ("metallica", "black")
-        if viejo and not dry and (_sucio(viejo) or forzar) and path not in st.setdefault("limpio5", {}):
-            st["limpio5"][path] = 1
+        if viejo and not dry and (_sucio(viejo) or forzar) and path not in st.setdefault("limpio6", {}):
+            st["limpio6"][path] = 1
             for k in ("año", "sello", "generos", "fuente"):
                 viejo.pop(k, None)
             if cloud.put(f"{path}/album.json", json.dumps(viejo, ensure_ascii=False, indent=2).encode(), "application/json", overwrite=True):
@@ -274,7 +275,7 @@ _PEGADO = re.compile(r"[a-zñáéíóú][A-ZÁÉÍÓÚ]")
 def _sucio(j):
     sello = j.get("sello") if isinstance(j.get("sello"), str) else ""
     gens = j.get("generos") if isinstance(j.get("generos"), list) else []
-    return any("{{" in t or "}}" in t or "(" in t or "  " in t or "|" in t or "=" in t or "Video" in t or _PEGADO.search(t) for t in [sello] + [str(g) for g in gens])
+    return any("{{" in t or "}}" in t or "(" in t or "  " in t or "|" in t or "=" in t or "Video" in t or t.lower() in src.ROLES or _PEGADO.search(t) for t in [sello] + [str(g) for g in gens])
 
 
 def run_cloud(cfg, maxn, dry):
@@ -293,6 +294,13 @@ def run_cloud(cfg, maxn, dry):
             print("Artista:", a, "|", o, "->", d, f"({n} copiados)" + (" [prueba]" if dry else ""))
     except Exception as e:
         print("Orden por artista falló:", e)
+    try:
+        for pth, alb, n in sueltos.procesar(cloud, albums, root, state, dry):
+            print("Suelto:", pth.rsplit("/", 1)[-1], "->", alb, f"({n} temas copiados)")
+        if state.get("sueltos"):
+            cloud.put(f"{AG}/sueltos.md", sueltos.informe(state), "text/markdown", overwrite=True)
+    except Exception as e:
+        print("Temas sueltos falló:", e)
     today = now().strftime("%Y-%m-%d")
     FUENTES_V = 5   # súbelo cuando se agreguen fuentes nuevas: reprocesa todo una vez
     if state.get("fuentes_v") != FUENTES_V and not dry:
@@ -304,6 +312,8 @@ def run_cloud(cfg, maxn, dry):
         print("Fuentes nuevas: se reprocesan todos los álbumes una vez.")
     todo = []
     for p, files in albums:
+        if p in state.get("sueltos", {}):
+            continue   # carpeta de artista con temas sueltos: no es un álbum
         s = state["albums"].get(p, {})
         if s.get("extras") and (s.get("ok") or s.get("next", "") > today):
             continue

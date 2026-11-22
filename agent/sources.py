@@ -273,12 +273,13 @@ def parse_infobox(text, lang):
     sello = _wiki_field(text, nombres[1].split("|"))
     gen = _wiki_field(text, nombres[2].split("|"))
     ys = re.findall(r"\b(19[0-9]{2}|20[0-9]{2})\b", fecha)
-    gens = [g.strip(" *·•\n") for g in re.split(r"[,\n/;*•·]", gen) if 1 < len(g.strip(" *·•\n")) < 40 and not re.search(r"[|=:{}<>]", g)]
+    gens = [g.strip(" *·•\n") for g in re.split(r"[,\n/;*•·]", gen) if 1 < len(g.strip(" *·•\n")) < 40 and not re.search(r"[|=:{}<>]", g) and g.strip().lower() not in ROLES]
     sello = re.sub(r"\([^)]*\)?", ",", sello)          # (1992-1999, 2012-2020) y similares
     sellos = [s.strip(" *·•\n") for s in re.split(r"[,\n/;*•·]", sello) if 1 < len(s.strip(" *·•\n")) < 50 and not re.search(r"[|=:{}<>]|video", s, re.I)]
     return {"año": int(ys[0]) if ys else None, "sello": ", ".join(sellos[:2]) or None, "generos": list(dict.fromkeys(gens))[:4]}
 
 
+ROLES = {"guitar", "vocals", "bass", "drums", "keyboards", "piano", "instruments", "guitars", "lead vocals"}
 ALIAS_WIKI = {("metallica", "black"): "Metallica (album)", ("metallica", "the black album"): "Metallica (album)"}
 
 
