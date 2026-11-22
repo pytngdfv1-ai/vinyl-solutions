@@ -195,8 +195,16 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
         if extras.letras(cloud, path, files, artist, album, dry, log):
             res["nota"].append("letras")
         viejo = ficha._leer(cloud, f"{path}/album.json")
+        # Limpieza única: datos escritos antes de afinar la lectura de Wikipedia / TheAudioDB.
+        if viejo and not dry and str(viejo.get("fuente", "")).startswith(("Wikipedia", "TheAudioDB")) and path not in st.setdefault("limpio3", {}):
+            st["limpio3"][path] = 1
+            for k in ("año", "sello", "generos", "fuente"):
+                viejo.pop(k, None)
+            if cloud.put(f"{path}/album.json", json.dumps(viejo, ensure_ascii=False, indent=2).encode(), "application/json", overwrite=True):
+                st.setdefault("meta_intentos", {}).pop(path, None)
         mb_f = mb
-        if not dry and viejo and any(viejo.get(k) in ficha.VACIO for k in ("año", "generos", "sello")):
+        if not dry and viejo and artist.lower() not in ("español", "espanol", "inglés", "ingles", "english", "spanish") \
+                and any(viejo.get(k) in ficha.VACIO for k in ("año", "generos", "sello")):
             intentos = st.setdefault("meta_intentos", {})
             if intentos.get(path, 0) < 4:
                 intentos[path] = intentos.get(path, 0) + 1
@@ -275,7 +283,7 @@ def run_cloud(cfg, maxn, dry):
     except Exception as e:
         print("Orden por artista falló:", e)
     today = now().strftime("%Y-%m-%d")
-    FUENTES_V = 2   # súbelo cuando se agreguen fuentes nuevas: reprocesa todo una vez
+    FUENTES_V = 3   # súbelo cuando se agreguen fuentes nuevas: reprocesa todo una vez
     if state.get("fuentes_v") != FUENTES_V and not dry:
         for s_ in state["albums"].values():
             s_["extras"] = None
