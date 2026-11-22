@@ -17,6 +17,7 @@ import 'novedades_screen.dart';
 import 'cover_suggest_screen.dart';
 import 'custom_discs_screen.dart';
 import 'ipod_screen.dart';
+import 'walkman_screen.dart';
 import 'cloud_space_screen.dart';
 import '../data/objetos3d_flag.dart';
 import 'agent_objects_screen.dart';
@@ -30,6 +31,9 @@ Future<void> openStage(BuildContext context, VinylStore store, Vinyl v) {
   }
   if (ViewMode.current == PlayMode.reel) {
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReelScreen(vinyl: v)));
+  }
+  if (ViewMode.current == PlayMode.walkman) {
+    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WalkmanScreen(vinyl: v)));
   }
   if (ViewMode.current == PlayMode.ipod) {
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => IpodScreen(vinyl: v)));
