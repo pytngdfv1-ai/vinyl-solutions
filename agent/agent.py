@@ -275,6 +275,14 @@ def run_cloud(cfg, maxn, dry):
     except Exception as e:
         print("Orden por artista falló:", e)
     today = now().strftime("%Y-%m-%d")
+    FUENTES_V = 2   # súbelo cuando se agreguen fuentes nuevas: reprocesa todo una vez
+    if state.get("fuentes_v") != FUENTES_V and not dry:
+        for s_ in state["albums"].values():
+            s_["extras"] = None
+        state["fuentes_v"] = FUENTES_V
+        state["meta_intentos"] = {}
+        state["coveralia"] = {}
+        print("Fuentes nuevas: se reprocesan todos los álbumes una vez.")
     todo = []
     for p, files in albums:
         s = state["albums"].get(p, {})
