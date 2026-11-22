@@ -253,7 +253,9 @@ def _wiki_clean(t):
     t = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", t)
     t = re.sub(r"\{\{L\|(.*?)\}\}", lambda m: m.group(1).replace("|", ","), t, flags=re.S)
     t = re.sub(r"\{\{[^{}]*\}\}", lambda m: " ".join(re.findall(r"\d{4}", m.group(0))[:1]), t)
+    t = re.sub(r"<br\s*/?>|</?li>|</?ul>|</?small>", ",", t, flags=re.I)
     t = re.sub(r"<[^>]+>", "", t)
+    t = re.sub(r"\{\{L\||\{\{|\}\}", ",", t)
     return t.replace("'''", "").replace("''", "").strip()
 
 
@@ -272,6 +274,7 @@ def parse_infobox(text, lang):
     gen = _wiki_field(text, nombres[2].split("|"))
     ys = re.findall(r"\b(19[0-9]{2}|20[0-9]{2})\b", fecha)
     gens = [g.strip(" *·•\n") for g in re.split(r"[,\n/;*•·]", gen) if 1 < len(g.strip(" *·•\n")) < 40]
+    sello = re.sub(r"\([^)]*\)?", ",", sello)          # (1992-1999, 2012-2020) y similares
     sellos = [s.strip(" *·•\n") for s in re.split(r"[,\n/;*•·]", sello) if 1 < len(s.strip(" *·•\n")) < 50]
     return {"año": int(ys[0]) if ys else None, "sello": ", ".join(sellos[:2]) or None, "generos": list(dict.fromkeys(gens))[:4]}
 
