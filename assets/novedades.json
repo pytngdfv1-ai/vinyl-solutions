@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.78",
+  "titulo": "Walkman con el cassette que suena",
+  "agrega": [
+   "Walkman: la ventana muestra la parte central del cassette que se está reproduciendo (etiqueta, portada y carretes girando)"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.77",
   "titulo": "Walkman y cassette en 3D",
   "agrega": [
