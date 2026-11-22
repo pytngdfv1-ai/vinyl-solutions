@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.81",
+  "titulo": "Icono de Cassettes como antes",
+  "agrega": [
+   "Vuelve el icono 3D negro del cassette en Bibliotecas"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.80",
   "titulo": "Walkman: ventana del cassette como la real",
   "agrega": [
