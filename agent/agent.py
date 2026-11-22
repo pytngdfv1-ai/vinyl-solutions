@@ -149,8 +149,25 @@ def process(cloud, path, files, root, st, pend, dry):
             elif not got:
                 pend.append((f"{artist} – {album}", "Contraportada", url))
         else:
-            d = src.discogs(artist, album)
-            if d and d.get("extra"):
+            got_cov = None
+            cov = st.setdefault("coveralia", {})
+            hoy = now().strftime("%Y-%m-%d")
+            ult = cov.get(path)
+            if not dry and (not ult or (now().date() - dt.datetime.strptime(ult, "%Y-%m-%d").date()).days >= 14):
+                try:
+                    import coveralia
+                    cov[path] = hoy
+                    bts, info = coveralia.trasera(artist, album)
+                    if bts and cloud.put(f"{path}/Contraportada.jpg", bts, "image/jpeg"):
+                        res["back"] = True
+                        res["nota"].append("contraportada (Coveralia)")
+                        got_cov = True
+                except Exception as e:
+                    print("  Coveralia falló:", e)
+            d = None if got_cov else src.discogs(artist, album)
+            if got_cov:
+                pass
+            elif d and d.get("extra"):
                 for u in d["extra"][:2]:
                     pend.append((f"{artist} – {album}", "Posible contraportada (Discogs)", u))
             elif d:
@@ -177,12 +194,22 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
         if extras.letras(cloud, path, files, artist, album, dry, log):
             res["nota"].append("letras")
         viejo = ficha._leer(cloud, f"{path}/album.json")
+        mb_f = mb
+        if not dry and viejo and any(viejo.get(k) in ficha.VACIO for k in ("año", "generos", "sello")):
+            intentos = st.setdefault("meta_intentos", {})
+            if intentos.get(path, 0) < 4:
+                intentos[path] = intentos.get(path, 0) + 1
+                alt = [a for a in {organizar.artist_of(f) for f in files if f.lower().endswith(organizar.AUDIO)} if a and a != artist][:1]
+                extra = src.completar(artist, album, alt)
+                if extra:
+                    mb_f = {**(mb or {}), **{k: v for k, v in extra.items() if v and not (mb or {}).get(k)}}
+                    res["nota"].append("datos (" + str(extra.get("fuente")) + ")")
         mb_v = mb if mb and mb.get("mbid") else ({k: viejo.get(k) for k in ("mbid", "formato", "generos", "año")} if viejo.get("mbid") else None)
         imgs_all = src.caa_all(mb_v["mbid"], mb_v.get("rgid")) if mb_v else None
         vis, acc = visual.calcular(cloud, path, files, mb_v, imgs_all, viejo, dry, log)
         for a in acc:
             res["nota"].append(a)
-        if ficha.actualizar(cloud, path, root, artist, album, mb, dry, log, visual=vis):
+        if ficha.actualizar(cloud, path, root, artist, album, mb_f, dry, log, visual=vis):
             res["nota"].append("ficha")
     except Exception as e:
         log("  extras fallaron:", e)
