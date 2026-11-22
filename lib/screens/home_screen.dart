@@ -145,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _libraries() => _push(MenuRingScreen(title: 'Bibliotecas', items: [
         MenuRingItem('Discos', 'Álbumes, inglés, español y sueltos', MenuIconKind.turntable, 'disc',
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.disc, titleOverride: 'Bibliotecas · discos'))),
-        MenuRingItem('Cassettes', 'Álbumes, inglés, español y sueltos', MenuIconKind.deck, 'cassette_tape',
+        MenuRingItem('Cassettes', 'Álbumes, inglés, español y sueltos', MenuIconKind.deck, 'k7',
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.cassette, titleOverride: 'Bibliotecas · cassettes'))),
       ]));
 
