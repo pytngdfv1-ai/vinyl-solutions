@@ -273,19 +273,23 @@ def parse_infobox(text, lang):
     sello = _wiki_field(text, nombres[1].split("|"))
     gen = _wiki_field(text, nombres[2].split("|"))
     ys = re.findall(r"\b(19[0-9]{2}|20[0-9]{2})\b", fecha)
-    gens = [g.strip(" *·•\n") for g in re.split(r"[,\n/;*•·]", gen) if 1 < len(g.strip(" *·•\n")) < 40]
+    gens = [g.strip(" *·•\n") for g in re.split(r"[,\n/;*•·]", gen) if 1 < len(g.strip(" *·•\n")) < 40 and not re.search(r"[|=:{}<>]", g)]
     sello = re.sub(r"\([^)]*\)?", ",", sello)          # (1992-1999, 2012-2020) y similares
-    sellos = [s.strip(" *·•\n") for s in re.split(r"[,\n/;*•·]", sello) if 1 < len(s.strip(" *·•\n")) < 50]
+    sellos = [s.strip(" *·•\n") for s in re.split(r"[,\n/;*•·]", sello) if 1 < len(s.strip(" *·•\n")) < 50 and not re.search(r"[|=:{}<>]|video", s, re.I)]
     return {"año": int(ys[0]) if ys else None, "sello": ", ".join(sellos[:2]) or None, "generos": list(dict.fromkeys(gens))[:4]}
 
 
+ALIAS_WIKI = {("metallica", "black"): "Metallica (album)", ("metallica", "the black album"): "Metallica (album)"}
+
+
 def wikipedia_meta(artist, album, lang="es"):
+    album = ALIAS_WIKI.get((norm(artist), norm(album)), album)
     api = f"https://{lang}.wikipedia.org/w/api.php"
     q = f"{album} {artist} {'álbum' if lang == 'es' else 'album'}"
     d = _json(api, {"action": "query", "list": "search", "srsearch": q, "srlimit": 4, "format": "json"})
     for r in ((d or {}).get("query") or {}).get("search", []):
         titulo = r.get("title", "")
-        if not (similar(titulo, album) or norm(album) in norm(titulo)):
+        if not (similar(titulo, album) or re.search(r"(?<![a-z0-9])" + re.escape(norm(album)) + r"(?![a-z0-9])", norm(titulo))):
             continue
         p = _json(api, {"action": "parse", "page": titulo, "prop": "wikitext", "section": 0, "format": "json"})
         text = (((p or {}).get("parse") or {}).get("wikitext") or {}).get("*", "")
