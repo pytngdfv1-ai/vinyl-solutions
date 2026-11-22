@@ -36,6 +36,7 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
   int _tick = 0;
   bool _seeking = false;
   ui.Image? _face;
+  ui.Image? _cover;
 
   Vinyl get v => widget.vinyl;
   bool get _playing => _ps.player.playing && _ps.nowPlaying.value?.id == v.id;
@@ -75,7 +76,7 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
         cover = await Objects3D.loadImage(v.coverUrl);
       } catch (_) {}
       final f = await CassetteFace.build(v, cover: cover, w: 700);
-      if (mounted) setState(() => _face = f);
+      if (mounted) setState(() { _face = f; _cover = cover; });
     } catch (_) {}
   }
 
@@ -174,7 +175,7 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
                         child: AnimatedBuilder(
                           animation: _spin,
                           builder: (_, __) => CustomPaint(
-                            painter: _WindowPainter(_spin.value * 2 * math.pi * (_seeking ? 3 : 1), prog, '${idx + 1}/${v.tracks.length}', '${v.title} – ${v.artist}'),
+                            painter: _WindowPainter(_spin.value * 2 * math.pi * (_seeking ? 3 : 1), prog, '${idx + 1}/${v.tracks.length}', '${v.title} – ${v.artist}', _cover, v.hue),
                           ),
                         ),
                       ),
@@ -254,9 +255,10 @@ class _Key extends StatelessWidget {
 }
 
 class _WindowPainter extends CustomPainter {
-  _WindowPainter(this.angle, this.prog, this.counter, this.label);
-  final double angle, prog;
+  _WindowPainter(this.angle, this.prog, this.counter, this.label, this.cover, this.hue);
+  final double angle, prog, hue;
   final String counter, label;
+  final ui.Image? cover;
 
   @override
   void paint(Canvas c, Size s) {
@@ -264,7 +266,7 @@ class _WindowPainter extends CustomPainter {
     c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF17171B));
     // Papel de la etiqueta (borde izquierdo), con el título escrito de arriba abajo.
     final paperW = W * .30;
-    c.drawRect(Rect.fromLTWH(0, 0, paperW, H), Paint()..color = const Color(0xFFEDE6D3));
+    c.drawRect(Rect.fromLTWH(0, 0, paperW, H), Paint()..color = HSLColor.fromAHSL(1, hue % 360, .28, .88).toColor());
     c.drawLine(Offset(paperW * .22, 0), Offset(paperW * .22, H), Paint()..color = const Color(0x66D04040)..strokeWidth = 1);
     c.save();
     c.translate(paperW * .5, H * .04);
@@ -278,12 +280,21 @@ class _WindowPainter extends CustomPainter {
     tp.paint(c, Offset(0, -tp.height / 2));
     c.restore();
     // Franjas rojas y blancas a ambos lados de la ventana de cinta.
+    final tint = HSLColor.fromAHSL(1, hue % 360, .65, .48).toColor();
     void stripes(double x0, double x1) {
+      final area = Rect.fromLTWH(x0, 0, x1 - x0, H);
+      if (cover != null) {
+        c.save();
+        c.clipRect(area);
+        final k = math.max(area.width / cover!.width, area.height / cover!.height);
+        c.drawImageRect(cover!, Rect.fromLTWH(0, 0, cover!.width.toDouble(), cover!.height.toDouble()),
+            Rect.fromCenter(center: area.center, width: cover!.width * k, height: cover!.height * k), Paint()..filterQuality = FilterQuality.low);
+        c.restore();
+      }
       final n = 4;
       final sw = (x1 - x0) / (n * 2);
       for (var i = 0; i < n; i++) {
-        c.drawRect(Rect.fromLTWH(x0 + sw * 2 * i, 0, sw, H), Paint()..color = const Color(0xFFD9543C));
-        c.drawRect(Rect.fromLTWH(x0 + sw * (2 * i + 1), 0, sw, H), Paint()..color = const Color(0xFFF1ECE0));
+        c.drawRect(Rect.fromLTWH(x0 + sw * 2 * i, 0, sw, H), Paint()..color = tint.withOpacity(cover != null ? .55 : 1));
       }
     }
     stripes(paperW, W * .40);
@@ -333,5 +344,5 @@ class _WindowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _WindowPainter o) => o.angle != angle || o.prog != prog || o.counter != counter || o.label != label;
+  bool shouldRepaint(covariant _WindowPainter o) => o.angle != angle || o.prog != prog || o.counter != counter || o.label != label || o.cover != cover || o.hue != hue;
 }
