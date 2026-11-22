@@ -160,7 +160,8 @@ def process(cloud, path, files, root, st, pend, dry):
                     bts, info = coveralia.trasera(artist, album)
                     if bts and cloud.put(f"{path}/Contraportada.jpg", bts, "image/jpeg"):
                         res["back"] = True
-                        res["nota"].append("contraportada (Coveralia)")
+                        res["nota"].append("coveralia")
+                        print(f"  Coveralia: contraportada de {artist} – {album}")
                         got_cov = True
                 except Exception as e:
                     print("  Coveralia falló:", e)
@@ -203,7 +204,8 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
                 extra = src.completar(artist, album, alt)
                 if extra:
                     mb_f = {**(mb or {}), **{k: v for k, v in extra.items() if v and not (mb or {}).get(k)}}
-                    res["nota"].append("datos (" + str(extra.get("fuente")) + ")")
+                    res["nota"].append("datos")
+                    print(f"  datos {artist} – {album}: {extra}")
         mb_v = mb if mb and mb.get("mbid") else ({k: viejo.get(k) for k in ("mbid", "formato", "generos", "año")} if viejo.get("mbid") else None)
         imgs_all = src.caa_all(mb_v["mbid"], mb_v.get("rgid")) if mb_v else None
         vis, acc = visual.calcular(cloud, path, files, mb_v, imgs_all, viejo, dry, log)
@@ -356,7 +358,7 @@ def run_cloud(cfg, maxn, dry):
            f"- Metadatos nuevos: {report['metadatos']}",
            f"- Álbumes aún sin portada: {len(report['sin_portada'])}"]
     names_ = {"acentos": "Carpetas con nombre corregido (copia)", "portada_hd": "Portadas HD", "ligeras": "Versiones livianas",
-              "texto": "Textos de libretos", "libreto": "Libretos armados", "letras": "Álbumes con letras", "ficha": "Fichas album.json completadas", "sello": "Fotos de sello/cassette", "miniatura": "Miniaturas de portada", "paleta": "Paletas de color"}
+              "texto": "Textos de libretos", "libreto": "Libretos armados", "letras": "Álbumes con letras", "ficha": "Fichas album.json completadas", "sello": "Fotos de sello/cassette", "miniatura": "Miniaturas de portada", "datos": "Álbumes con año/sello/géneros completados de Wikipedia/TheAudioDB", "coveralia": "Contraportadas de Coveralia", "paleta": "Paletas de color"}
     for k, label in names_.items():
         if notas.get(k):
             inf.append(f"- {label}: {notas[k]}")
