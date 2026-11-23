@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.83",
+  "titulo": "Temas sueltos sin contraportada",
+  "agrega": [
+   "Los temas sueltos ya no piden contraportada en las tareas del agente"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.82",
   "titulo": "Icono del ecualizador más pequeño",
   "agrega": [

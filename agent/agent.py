@@ -64,6 +64,14 @@ def names(path, root):
     return artist, album
 
 
+def es_suelto(path, root, files):
+    """Carpeta de artista con temas sueltos (Idioma/Artista/tema): no lleva contraportada."""
+    parts = [x for x in path[len(root):].split("/") if x]
+    audio = [f for f in files if f.lower().endswith(AUDIO)]
+    return len(parts) == 2 and bool(audio) and all(
+        organizar.artist_of(f) and organizar.norm(organizar.artist_of(f)) == organizar.norm(parts[-1]) for f in audio)
+
+
 def clean_album(a):
     return re.sub(r"^\s*(\(?\d{4}\)?\s*[-–.]\s*)", "", a).strip()
 
@@ -339,6 +347,8 @@ def run_cloud(cfg, maxn, dry):
         report["metadatos"] += "metadatos" in r["nota"]
         for k in r["nota"]:
             notas[k] = notas.get(k, 0) + 1
+        if es_suelto(p, root, files):
+            r["back"] = True   # los temas sueltos no necesitan contraportada
         done = r["cover"] and r["meta"]
         retry = 7 if not done else 30
         state["albums"][p] = {"ok": done and r["back"], "next": (now() + dt.timedelta(days=retry)).strftime("%Y-%m-%d"),

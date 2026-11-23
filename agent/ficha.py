@@ -84,7 +84,7 @@ def construir(cloud, path, root, artist, album, mb):
             falta.append(k)
     if not archivos["portada"] and not archivos["portada_hd"]:
         falta.append("portada")
-    if not archivos["contraportada"]:
+    if not archivos["contraportada"] and not sueltos:
         falta.append("contraportada")
     if audio and archivos["letras"]["sincronizadas"] + archivos["letras"]["texto"] == 0:
         falta.append("letras")
