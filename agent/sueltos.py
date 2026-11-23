@@ -55,6 +55,34 @@ def album_de(artista, titulo):
     return mejor[1] if mejor else None
 
 
+def _variantes(t):
+    v = [t]
+    a = re.sub(r"\s*[\(\[].*?[\)\]]", "", t)
+    a = re.sub(r"\s*(feat\.?|ft\.?|con|with)\s.*$", "", a, flags=re.I).strip(" -")
+    if a and a != t:
+        v.append(a)
+    return v
+
+
+def album_wiki(artista, titulo):
+    """Plan B: ficha de la canción en Wikipedia (campo álbum del infobox)."""
+    for lang, pal in (("es", "canción"), ("en", "song")):
+        api = f"https://{lang}.wikipedia.org/w/api.php"
+        d = src._json(api, {"action": "query", "list": "search", "srsearch": f"{titulo} {artista} {pal}", "srlimit": 3, "format": "json"})
+        for r in ((d or {}).get("query") or {}).get("search", []):
+            if not src.similar(r.get("title", "").split(" (")[0], titulo):
+                continue
+            p = src._json(api, {"action": "parse", "page": r["title"], "prop": "wikitext", "section": 0, "format": "json"})
+            txt = (((p or {}).get("parse") or {}).get("wikitext") or {}).get("*", "")
+            if not txt or src.norm(artista) not in src.norm(txt):
+                continue
+            m = re.search(r"\|\s*(?:[aá]lbum|album)\s*=\s*(.*?)(?=\n\s*\||\n\}\})", txt, re.I | re.S)
+            alb = src._wiki_clean(m.group(1)).split(",")[0].strip() if m else ""
+            if 1 < len(alb) < 80 and not re.search(r"[|=:{}<>]", alb):
+                return alb
+    return None
+
+
 def procesar(cloud, albums, root, state, dry):
     """Devuelve [(carpeta artista, álbum, n copiados)]. Registra en state['sueltos']."""
     reg = state.setdefault("sueltos", {})
@@ -65,14 +93,22 @@ def procesar(cloud, albums, root, state, dry):
             continue
         lang, artista = parts
         r = reg.get(path)
+        if r is not None and r.get("v") != 2:
+            r["sin"], r["v"] = [], 2     # reintenta los que no se encontraron con las nuevas fuentes
         if r is None:
             if not es_carpeta_artista(files, artista):
                 continue
-            r = reg[path] = {"hechos": {}, "sin": []}
+            r = reg[path] = {"hechos": {}, "sin": [], "v": 2}
         pend = [f for f in files if f.lower().endswith(organizar.AUDIO) and f not in r["hechos"] and f not in r["sin"]]
         copiados = {}
         for f in pend[:MAX_TEMAS]:
-            alb = album_de(artista, _titulo(f, artista))
+            t = _titulo(f, artista)
+            alb = None
+            for tv in _variantes(t):
+                alb = album_de(artista, tv)
+                if alb:
+                    break
+            alb = alb or album_wiki(artista, _variantes(t)[-1])
             if not alb:
                 r["sin"].append(f)
                 continue
