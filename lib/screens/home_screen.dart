@@ -9,6 +9,7 @@ import '../data/tilt.dart';
 import '../data/vinyl_store.dart';
 import 'cover_studio_screen.dart';
 import 'cover_suggest_screen.dart';
+import 'discografias_screen.dart';
 import 'equalizer_screen.dart';
 import '../data/update_notice.dart';
 import 'menu_ring_screen.dart';
@@ -125,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ('Ajustes', 'Opciones de la app', MenuIconKind.gear),
     ('Buscador de portadas', 'Cover Studio', MenuIconKind.covers),
     ('Buscador de temas y álbumes', 'Busca en tu biblioteca', MenuIconKind.search),
+    ('Discografías', 'Todo lo de cada artista', MenuIconKind.covers),
     ('Ecualizador', 'Graves, medios y agudos', MenuIconKind.equalizer),
   ];
 
@@ -161,6 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _push(CoverStudioScreen(store: widget.store));
       case 4:
         _push(SearchScreen(store: widget.store));
+      case 5:
+        _push(const DiscografiasScreen());
       default:
         _push(const EqualizerScreen());
     }
