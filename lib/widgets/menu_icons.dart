@@ -68,6 +68,10 @@ class _IconPainter extends CustomPainter {
       case MenuIconKind.reel:
         _reel(c);
       case MenuIconKind.equalizer:
+        // Mitad de tamaño, centrado en el halo.
+        c.translate(50, 54);
+        c.scale(.5);
+        c.translate(-50, -54);
         _eq(c);
       case MenuIconKind.gear:
         _gear(c);

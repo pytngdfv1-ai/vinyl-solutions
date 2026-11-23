@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.82",
+  "titulo": "Icono del ecualizador más pequeño",
+  "agrega": [
+   "El icono del ecualizador en el menú se ve a la mitad de tamaño"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.81",
   "titulo": "Icono de Cassettes como antes",
   "agrega": [
