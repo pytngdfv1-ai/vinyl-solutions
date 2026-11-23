@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.84",
+  "titulo": "Discografías de cada artista",
+  "agrega": [
+   "Nuevo sector Discografías en el menú: lista desplegable por artista con todos sus álbumes (✓ tienes, ✗ te falta) y sus temas",
+   "Buscador inteligente: por artista, álbum, tema o año; sin tildes y tolera errores de tipeo",
+   "El agente 3D va generando las discografías poco a poco y suma los artistas nuevos solo"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.83",
   "titulo": "Temas sueltos sin contraportada",
   "agrega": [
