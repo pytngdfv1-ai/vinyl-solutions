@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.87",
+  "titulo": "Discografías: lista de temas que te faltan para Spotify",
+  "agrega": [
+   "Marca los temas que te faltan (casilla en cada tema, «Marcar lo que falta de este álbum» o «Marcar todo lo que me falta» en el menú de la barra)",
+   "Barra inferior: Copiar la lista («Artista – Tema»), guardarla como .txt en Descargas o abrir el importador (TuneMyMusic) para crear la lista en Spotify",
+   "Lupa en cada tema que falta: lo busca en Spotify"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.86",
   "titulo": "Discografías: lo que tienes, tema por tema",
   "agrega": [
