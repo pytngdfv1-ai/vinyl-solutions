@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.86",
+  "titulo": "Discografías: lo que tienes, tema por tema",
+  "agrega": [
+   "Discografías compara cada tema con tu biblioteca (álbumes y temas sueltos): ✓ verde en los temas que tienes",
+   "Álbum parcial: punto amarillo con ✓ y «tienes N de M temas»; completo: ✓ verde; sin temas: ✗",
+   "El contador de cada artista ahora cuenta temas, no discos, y «Solo lo que me falta» incluye los discos parciales"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.85",
   "titulo": "Nuevos iconos 3D de Bibliotecas",
   "agrega": [

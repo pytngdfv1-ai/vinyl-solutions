@@ -164,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 4:
         _push(SearchScreen(store: widget.store));
       case 5:
-        _push(const DiscografiasScreen());
+        _push(DiscografiasScreen(store: widget.store));
       default:
         _push(const EqualizerScreen());
     }

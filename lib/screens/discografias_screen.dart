@@ -1,17 +1,87 @@
 import 'package:flutter/material.dart';
 
 import '../data/agent_index.dart';
+import '../data/vinyl_store.dart';
 
-/// Discografías: lista desplegable por artista con todos sus álbumes (✓ lo tienes, ✗ te falta)
-/// y sus temas. Los datos los deja el agente 3D en _agente3d/discografias.json.
+/// Discografías: lista desplegable por artista con todos sus álbumes y sus temas.
+/// Los datos los deja el agente 3D en _agente3d/discografias.json; lo que tienes se calcula
+/// aquí, tema por tema, contra tu biblioteca (álbumes y temas sueltos):
+/// ✓ verde = álbum completo · punto amarillo con ✓ = parcial · ✗ = nada.
 class DiscografiasScreen extends StatefulWidget {
-  const DiscografiasScreen({super.key});
+  const DiscografiasScreen({super.key, required this.store});
+
+  final VinylStore store;
 
   @override
   State<DiscografiasScreen> createState() => _DiscografiasScreenState();
 }
 
+/// Qué temas y álbumes de la biblioteca coinciden con la discografía (sin tildes ni mayúsculas).
+class _Own {
+  _Own(VinylStore store) {
+    for (final v in store.items) {
+      if (v.isDivider) continue;
+      final a = AgentIndex.fold(v.artist);
+      final t = _tracks.putIfAbsent(a, () => <String>{});
+      for (final tr in v.tracks) {
+        final k = _key(tr);
+        if (k.isNotEmpty) t.add(k);
+      }
+      if (!v.single && !v.cassette) {
+        (_albums.putIfAbsent(a, () => <String>{})).add(AgentIndex.fold(v.title));
+      }
+    }
+  }
+
+  final Map<String, Set<String>> _tracks = {};
+  final Map<String, Set<String>> _albums = {};
+
+  /// Quita el número de pista y extensión del nombre ("01 - Tema.mp3" → "tema").
+  static String _key(String s) {
+    var t = s.replaceAll(RegExp(r'\.(mp3|flac|m4a|wav|ogg|opus|aac|wma)$', caseSensitive: false), '');
+    t = t.replaceFirst(RegExp(r'^\s*\d{1,3}\s*[-._)]*\s*'), '');
+    return AgentIndex.fold(t);
+  }
+
+  Iterable<String> _artistKeys(String artist) {
+    final k = AgentIndex.fold(artist);
+    return {..._tracks.keys, ..._albums.keys}.where((x) => x.isNotEmpty && k.isNotEmpty && (x == k || (k.length >= 4 && x.length >= 4 && (x.contains(k) || k.contains(x)))));
+  }
+
+  bool hasTrack(String artist, String tema) {
+    final k = _key(tema);
+    if (k.isEmpty) return false;
+    for (final a in _artistKeys(artist)) {
+      final set = _tracks[a];
+      if (set != null && set.contains(k)) return true;
+    }
+    return false;
+  }
+
+  bool hasAlbum(String artist, String titulo) {
+    final k = AgentIndex.fold(titulo);
+    if (k.isEmpty) return false;
+    for (final a in _artistKeys(artist)) {
+      if (_albums[a]?.contains(k) ?? false) return true;
+    }
+    return false;
+  }
+
+  /// (temas que tienes, temas totales, estado: 0 nada · 1 parcial · 2 completo).
+  (int, int, int) status(String artist, Map<String, dynamic> al) {
+    final temas = ((al['temas'] as List?) ?? const []).map((e) => '$e').toList();
+    final albumEnBiblioteca = hasAlbum(artist, '${al['titulo']}');
+    if (temas.isEmpty) return (albumEnBiblioteca ? 1 : 0, 1, albumEnBiblioteca ? 2 : 0);
+    var n = 0;
+    for (final t in temas) {
+      if (albumEnBiblioteca || hasTrack(artist, t)) n++;
+    }
+    return (n, temas.length, n == 0 ? 0 : (n == temas.length ? 2 : 1));
+  }
+}
+
 class _DiscografiasScreenState extends State<DiscografiasScreen> {
+  late final _Own _own = _Own(widget.store);
   bool _loading = true;
   List<Map<String, dynamic>> _artists = [];
   String _q = '';
@@ -85,7 +155,8 @@ class _DiscografiasScreenState extends State<DiscografiasScreen> {
   /// Devuelve el artista filtrado (null si no coincide). Si la búsqueda acierta en un álbum o tema, solo deja esos.
   Map<String, dynamic>? _filtrar(Map<String, dynamic> a) {
     final albums = ((a['albumes'] as List?) ?? const []).whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
-    var base = _soloFaltan ? albums.where((x) => x['tengo'] != true).toList() : albums;
+    final nombreArtista = '${a['artista']}';
+    var base = _soloFaltan ? albums.where((x) => _own.status(nombreArtista, x).$3 != 2).toList() : albums;
     if (_soloFaltan && base.isEmpty) return null;
     final qs = _words(_q);
     if (qs.isEmpty) return {...a, 'albumes': base};
@@ -108,7 +179,13 @@ class _DiscografiasScreenState extends State<DiscografiasScreen> {
       if (f != null) shown.add(f);
     }
     final searching = _q.trim().isNotEmpty;
-    final falta = _artists.fold<int>(0, (s, a) => s + (((a['total'] as num?) ?? 0).toInt() - ((a['tienes'] as num?) ?? 0).toInt()));
+    var falta = 0;
+    for (final a in _artists) {
+      for (final al in ((a['albumes'] as List?) ?? const []).whereType<Map>()) {
+        final st = _own.status('${a['artista']}', al.cast<String, dynamic>());
+        falta += st.$2 - st.$1;
+      }
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Discografías')),
       body: _loading
@@ -146,7 +223,7 @@ class _DiscografiasScreenState extends State<DiscografiasScreen> {
                         ? const Center(child: Text('Sin resultados'))
                         : ListView.builder(
                             itemCount: shown.length,
-                            itemBuilder: (_, i) => _ArtistTile(a: shown[i], open: searching),
+                            itemBuilder: (_, i) => _ArtistTile(a: shown[i], open: searching, own: _own),
                           ),
                   ),
                   if (_actualizado.isNotEmpty)
@@ -157,32 +234,61 @@ class _DiscografiasScreenState extends State<DiscografiasScreen> {
 }
 
 class _ArtistTile extends StatelessWidget {
-  const _ArtistTile({required this.a, required this.open});
+  const _ArtistTile({required this.a, required this.open, required this.own});
   final Map<String, dynamic> a;
   final bool open;
+  final _Own own;
+
+  static const _verde = Color(0xFF7BD88F);
+  static const _amarillo = Color(0xFFFFD54F);
+
+  Widget _icono(int estado) {
+    if (estado == 2) return const Icon(Icons.check_circle, color: _verde, size: 20);
+    if (estado == 1) {
+      return const SizedBox(
+        width: 28,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.circle, color: _amarillo, size: 9),
+          SizedBox(width: 2),
+          Icon(Icons.check, color: _amarillo, size: 16),
+        ]),
+      );
+    }
+    return const Icon(Icons.cancel_outlined, color: Color(0xFFFF8A80), size: 20);
+  }
 
   @override
   Widget build(BuildContext context) {
     final albums = ((a['albumes'] as List?) ?? const []).whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
-    final tienes = (a['tienes'] as num?)?.toInt() ?? 0;
-    final total = (a['total'] as num?)?.toInt() ?? albums.length;
+    final artista = '${a['artista']}';
+    var tienes = 0, total = 0, completos = 0;
+    for (final al in albums) {
+      final st = own.status(artista, al);
+      tienes += st.$1;
+      total += st.$2;
+      if (st.$3 == 2) completos++;
+    }
     final parcial = a['parcial'] == true;
     return ExpansionTile(
       key: PageStorageKey('${a['artista']}$open'),
       initiallyExpanded: open,
       title: Text('${a['artista']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text('Tienes $tienes de $total${parcial ? ' (en proceso)' : ''}', style: const TextStyle(fontSize: 12)),
+      subtitle: Text('Tienes $tienes de $total temas · $completos de ${albums.length} álbumes completos${parcial ? ' (en proceso)' : ''}', style: const TextStyle(fontSize: 12)),
       children: [
         for (final al in albums)
           ExpansionTile(
             tilePadding: const EdgeInsets.only(left: 24, right: 16),
-            leading: Icon(al['tengo'] == true ? Icons.check_circle : Icons.cancel_outlined,
-                color: al['tengo'] == true ? const Color(0xFF7BD88F) : const Color(0xFFFF8A80), size: 20),
+            leading: _icono(own.status(artista, al).$3),
             title: Text('${al['titulo']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
-            subtitle: Text('${al['año'] ?? ''}${al['tipo'] == 'ep' ? ' · EP' : al['tipo'] == 'single' ? ' · single' : ''}', style: const TextStyle(fontSize: 11)),
+            subtitle: Text('${al['año'] ?? ''}${al['tipo'] == 'ep' ? ' · EP' : al['tipo'] == 'single' ? ' · single' : ''}${own.status(artista, al).$3 == 1 ? ' · tienes ${own.status(artista, al).$1} de ${own.status(artista, al).$2} temas' : ''}', style: const TextStyle(fontSize: 11)),
             children: [
               for (final (i, t) in ((al['temas'] as List?) ?? const []).indexed)
-                ListTile(dense: true, contentPadding: const EdgeInsets.only(left: 64, right: 16), title: Text('${i + 1}. $t', style: const TextStyle(fontSize: 13))),
+                ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.only(left: 64, right: 16),
+                  title: Text('${i + 1}. $t', style: TextStyle(fontSize: 13, color: own.hasTrack(artista, '$t') || own.hasAlbum(artista, '${al['titulo']}') ? null : Colors.white54)),
+                  trailing: own.hasTrack(artista, '$t') || own.hasAlbum(artista, '${al['titulo']}') ? const Icon(Icons.check, color: _verde, size: 18) : null,
+                ),
               if (((al['temas'] as List?) ?? const []).isEmpty)
                 const ListTile(dense: true, contentPadding: EdgeInsets.only(left: 64), title: Text('Temas pendientes de cargar', style: TextStyle(fontSize: 12, color: Colors.white38))),
             ],
