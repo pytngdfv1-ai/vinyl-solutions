@@ -6,6 +6,7 @@ import 'timeline_screen.dart';
 import '../data/objects3d_queue.dart';
 import '../data/library_sync.dart';
 import '../data/tilt.dart';
+import '../data/local_sync.dart';
 import '../data/vinyl_store.dart';
 import 'cover_studio_screen.dart';
 import 'cover_suggest_screen.dart';
@@ -62,6 +63,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _announceNew();
       GuideScreen.showFirstTime(context);
       UpdateNotice.check(context);
+      LocalSync.auto(widget.store).then((msg) {
+        if (msg != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      });
     });
   }
 
