@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/agent_index.dart';
 import '../data/vinyl_store.dart';
@@ -7,6 +12,8 @@ import '../data/vinyl_store.dart';
 /// Los datos los deja el agente 3D en _agente3d/discografias.json; lo que tienes se calcula
 /// aquí, tema por tema, contra tu biblioteca (álbumes y temas sueltos):
 /// ✓ verde = álbum completo · punto amarillo con ✓ = parcial · ✗ = nada.
+/// Los temas que te faltan se pueden marcar y exportar como lista («Artista – Tema») para
+/// pegarla en un importador a Spotify, o buscarlos uno a uno en Spotify.
 class DiscografiasScreen extends StatefulWidget {
   const DiscografiasScreen({super.key, required this.store});
 
@@ -82,6 +89,72 @@ class _Own {
 
 class _DiscografiasScreenState extends State<DiscografiasScreen> {
   late final _Own _own = _Own(widget.store);
+  final Set<String> _sel = <String>{};
+
+  static const _importador = 'https://www.tunemymusic.com/es/transfer';
+
+  bool _tiene(String artista, Map<String, dynamic> al, String t) => _own.hasTrack(artista, t) || _own.hasAlbum(artista, '${al['titulo']}');
+
+  void _toggle(String key, bool on) => setState(() => on ? _sel.add(key) : _sel.remove(key));
+
+  void _toggleMany(List<String> keys, bool on) => setState(() => on ? _sel.addAll(keys) : _sel.removeAll(keys));
+
+  /// Todos los temas que faltan de los artistas visibles.
+  void _marcarTodoLoQueFalta(List<Map<String, dynamic>> shown) {
+    final keys = <String>[];
+    for (final a in shown) {
+      final artista = '${a['artista']}';
+      for (final al in ((a['albumes'] as List?) ?? const []).whereType<Map>()) {
+        final m = al.cast<String, dynamic>();
+        for (final t in ((m['temas'] as List?) ?? const [])) {
+          if (!_tiene(artista, m, '$t')) keys.add('$artista – $t');
+        }
+      }
+    }
+    setState(() => _sel.addAll(keys));
+    _aviso(keys.isEmpty ? 'No te falta ningún tema aquí' : '${keys.length} temas marcados');
+  }
+
+  void _aviso(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  String get _texto => _sel.join('\n');
+
+  Future<void> _copiar() async {
+    await Clipboard.setData(ClipboardData(text: _texto));
+    _aviso('Lista copiada (${_sel.length} temas). Pégala en el importador.');
+  }
+
+  Future<void> _guardar() async {
+    try {
+      Directory dir = Directory('/storage/emulated/0/Download');
+      if (!dir.existsSync()) dir = (await getExternalStorageDirectory()) ?? await getApplicationDocumentsDirectory();
+      var f = File('${dir.path}/Temas_que_me_faltan.txt');
+      var n = 2;
+      while (f.existsSync()) {
+        f = File('${dir.path}/Temas_que_me_faltan_$n.txt');
+        n++;
+      }
+      await f.writeAsString(_texto);
+      _aviso('Guardado: ${f.path}');
+    } catch (e) {
+      _aviso('No se pudo guardar: $e');
+    }
+  }
+
+  Future<void> _abrir(String url) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!ok) {
+      await Clipboard.setData(ClipboardData(text: url));
+      _aviso('Enlace copiado: pégalo en el navegador');
+    }
+  }
+
   bool _loading = true;
   List<Map<String, dynamic>> _artists = [];
   String _q = '';
@@ -187,7 +260,40 @@ class _DiscografiasScreenState extends State<DiscografiasScreen> {
       }
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Discografías')),
+      appBar: AppBar(
+        title: const Text('Discografías'),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Lista para Spotify',
+            icon: const Icon(Icons.playlist_add),
+            onSelected: (v) {
+              if (v == 'todo') _marcarTodoLoQueFalta(shown);
+              if (v == 'quitar') setState(_sel.clear);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'todo', child: Text('Marcar todo lo que me falta (lo que se ve)')),
+              PopupMenuItem(value: 'quitar', child: Text('Quitar todas las marcas')),
+            ],
+          ),
+        ],
+      ),
+      bottomNavigationBar: _sel.isEmpty
+          ? null
+          : Material(
+              color: const Color(0xFF17171C),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(children: [
+                    Expanded(child: Text('${_sel.length} temas marcados', style: const TextStyle(fontSize: 13))),
+                    TextButton(onPressed: _copiar, child: const Text('Copiar')),
+                    TextButton(onPressed: _guardar, child: const Text('.txt')),
+                    TextButton(onPressed: () => _abrir(_importador), child: const Text('Importar')),
+                    IconButton(tooltip: 'Quitar marcas', icon: const Icon(Icons.close), onPressed: () => setState(_sel.clear)),
+                  ]),
+                ),
+              ),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _artists.isEmpty
@@ -223,7 +329,7 @@ class _DiscografiasScreenState extends State<DiscografiasScreen> {
                         ? const Center(child: Text('Sin resultados'))
                         : ListView.builder(
                             itemCount: shown.length,
-                            itemBuilder: (_, i) => _ArtistTile(a: shown[i], open: searching, own: _own),
+                            itemBuilder: (_, i) => _ArtistTile(a: shown[i], open: searching, own: _own, sel: _sel, onToggle: _toggle, onToggleMany: _toggleMany, onSearch: (q) => _abrir('https://open.spotify.com/search/${Uri.encodeComponent(q)}')),
                           ),
                   ),
                   if (_actualizado.isNotEmpty)
@@ -234,13 +340,55 @@ class _DiscografiasScreenState extends State<DiscografiasScreen> {
 }
 
 class _ArtistTile extends StatelessWidget {
-  const _ArtistTile({required this.a, required this.open, required this.own});
+  const _ArtistTile({
+    required this.a,
+    required this.open,
+    required this.own,
+    required this.sel,
+    required this.onToggle,
+    required this.onToggleMany,
+    required this.onSearch,
+  });
   final Map<String, dynamic> a;
   final bool open;
   final _Own own;
+  final Set<String> sel;
+  final void Function(String key, bool on) onToggle;
+  final void Function(List<String> keys, bool on) onToggleMany;
+  final void Function(String query) onSearch;
 
   static const _verde = Color(0xFF7BD88F);
   static const _amarillo = Color(0xFFFFD54F);
+
+  List<String> _faltan(String artista, Map<String, dynamic> al) => [
+        for (final t in ((al['temas'] as List?) ?? const []))
+          if (!(own.hasTrack(artista, '$t') || own.hasAlbum(artista, '${al['titulo']}'))) '$t',
+      ];
+
+  Widget _tema(String artista, Map<String, dynamic> al, int i, String t) {
+    final tiene = own.hasTrack(artista, t) || own.hasAlbum(artista, '${al['titulo']}');
+    final key = '$artista – $t';
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.only(left: 64, right: 8),
+      title: Text('${i + 1}. $t', style: TextStyle(fontSize: 13, color: tiene ? null : Colors.white54)),
+      trailing: tiene
+          ? const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.check, color: _verde, size: 18))
+          : SizedBox(
+              width: 96,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: 'Buscar en Spotify',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.search, size: 20),
+                  onPressed: () => onSearch('$artista $t'),
+                ),
+                Checkbox(value: sel.contains(key), visualDensity: VisualDensity.compact, onChanged: (v) => onToggle(key, v ?? false)),
+              ]),
+            ),
+      onTap: tiene ? null : () => onToggle(key, !sel.contains(key)),
+    );
+  }
 
   Widget _icono(int estado) {
     if (estado == 2) return const Icon(Icons.check_circle, color: _verde, size: 20);
@@ -282,13 +430,20 @@ class _ArtistTile extends StatelessWidget {
             title: Text('${al['titulo']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
             subtitle: Text('${al['año'] ?? ''}${al['tipo'] == 'ep' ? ' · EP' : al['tipo'] == 'single' ? ' · single' : ''}${own.status(artista, al).$3 == 1 ? ' · tienes ${own.status(artista, al).$1} de ${own.status(artista, al).$2} temas' : ''}', style: const TextStyle(fontSize: 11)),
             children: [
+              if (_faltan(artista, al).isNotEmpty)
+                Builder(builder: (_) {
+                  final keys = [for (final t in _faltan(artista, al)) '$artista – $t'];
+                  final todos = keys.every(sel.contains);
+                  return ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.only(left: 64, right: 16),
+                    leading: null,
+                    title: Text(todos ? 'Quitar marcas de este álbum' : 'Marcar lo que falta de este álbum (${keys.length})', style: const TextStyle(fontSize: 12, color: _amarillo)),
+                    onTap: () => onToggleMany(keys, !todos),
+                  );
+                }),
               for (final (i, t) in ((al['temas'] as List?) ?? const []).indexed)
-                ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.only(left: 64, right: 16),
-                  title: Text('${i + 1}. $t', style: TextStyle(fontSize: 13, color: own.hasTrack(artista, '$t') || own.hasAlbum(artista, '${al['titulo']}') ? null : Colors.white54)),
-                  trailing: own.hasTrack(artista, '$t') || own.hasAlbum(artista, '${al['titulo']}') ? const Icon(Icons.check, color: _verde, size: 18) : null,
-                ),
+                _tema(artista, al, i, '$t'),
               if (((al['temas'] as List?) ?? const []).isEmpty)
                 const ListTile(dense: true, contentPadding: EdgeInsets.only(left: 64), title: Text('Temas pendientes de cargar', style: TextStyle(fontSize: 12, color: Colors.white38))),
             ],
