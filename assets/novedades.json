@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.88",
+  "titulo": "Subir lo nuevo del teléfono a la nube",
+  "agrega": [
+   "Carpeta local: «Subir lo nuevo a la nube» sube a tu nube lo que aún no está, como Artista/Disco/Tema, y quita «Artista - » del nombre del archivo",
+   "«Ver qué subiría» muestra la lista antes de tocar nada; no pisa archivos de la nube y verifica el tamaño de cada copia",
+   "Opciones: revisar al abrir la app y borrar del teléfono tras subir (apagado por defecto)"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.87",
   "titulo": "Discografías: lista de temas que te faltan para Spotify",
   "agrega": [
