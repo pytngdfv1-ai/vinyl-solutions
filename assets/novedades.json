@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.85",
+  "titulo": "Nuevos iconos 3D de Bibliotecas",
+  "agrega": [
+   "Bibliotecas: el icono ahora es un ascensor tapizado de portadas que se balancea suavemente (paralaje)",
+   "Dentro de Bibliotecas, Discos usa una pila de vinilos con el icono de la app como portada",
+   "Discografías usa el icono que tenía Bibliotecas (el cajón de discos)"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.84",
   "titulo": "Discografías de cada artista",
   "agrega": [
