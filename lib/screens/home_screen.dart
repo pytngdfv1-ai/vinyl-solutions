@@ -145,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ]));
 
   void _libraries() => _push(MenuRingScreen(title: 'Bibliotecas', items: [
-        MenuRingItem('Discos', 'Álbumes, inglés, español y sueltos', MenuIconKind.turntable, 'disc',
+        MenuRingItem('Discos', 'Álbumes, inglés, español y sueltos', MenuIconKind.turntable, 'vinilos',
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.disc, titleOverride: 'Bibliotecas · discos'))),
         MenuRingItem('Cassettes', 'Álbumes, inglés, español y sueltos', MenuIconKind.deck, 'k7',
             () => _push(ModeScreen(store: widget.store, mode: PlayMode.cassette, titleOverride: 'Bibliotecas · cassettes'))),
@@ -170,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  static const _models3d = <String?>['players', 'crate', 'gear', 'covers_search', 'lupa', null];
+  static const _models3d = <String?>['players', 'elevator', 'gear', 'covers_search', 'lupa', 'crate'];
 
   Widget _ring(List<Cajon> cajones, List<Vinyl> all) {
     const items = _menuItems;

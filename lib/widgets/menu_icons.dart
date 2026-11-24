@@ -24,7 +24,7 @@ class MenuIconCard extends StatelessWidget {
       children: [
         Expanded(
           child: model != null
-              ? SpinModel(folder: model!, enabled: front)
+              ? SpinModel(folder: model!, enabled: front, sway: model == 'elevator' || model == 'vinilos', frames: (model == 'elevator' || model == 'vinilos') ? 24 : 36)
               : CustomPaint(painter: _IconPainter(kind), size: Size.infinite),
         ),
         const SizedBox(height: 6),
