@@ -1,3 +1,5 @@
 android/key.properties
 android/app/*.p12
 android/app/*.jks
+__pycache__/
+*.pyc
