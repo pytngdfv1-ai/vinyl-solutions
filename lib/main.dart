@@ -3,6 +3,8 @@ import 'data/objetos3d_flag.dart';
 import 'data/objects3d_queue.dart';
 import 'data/auto_backup.dart';
 import 'screens/splash_screen.dart';
+import 'data/local_sync.dart';
+import 'data/upload_worker.dart';
 import 'data/equalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -42,6 +44,11 @@ Future<void> main() async {
     await AppAudio.init();
   } catch (_) {}
   PlayerService.beforeStart = DjSession.stop;
+  // Subida diaria en segundo plano (si está activada en Ajustes → Subida desde el teléfono).
+  try {
+    await UploadWorker.init();
+    UploadWorker.apply(await LocalSyncConfig.load()).catchError((Object _) {});
+  } catch (_) {}
   // Sincroniza las nubes al abrir (en segundo plano); el inicio espera a que termine.
   final sync = LibrarySync.syncAll(store);
   runApp(VinylApp(store: store, ready: sync));

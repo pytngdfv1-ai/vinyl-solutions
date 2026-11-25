@@ -1,5 +1,16 @@
 [
  {
+  "v": "1.91",
+  "titulo": "Subida automática, pausa y cola de subida",
+  "agrega": [
+   "Subida automática diaria con la app cerrada (WorkManager), solo con Wi-Fi si quieres, y «Subir todo ahora» en Ajustes → Subida desde el teléfono",
+   "Botón «Pausar subida» (frena la subida a mano y en segundo plano) y «Quitar ahorro de energía» con guía para Xiaomi",
+   "Cola de subida: pendientes, subidos y errores, con «Reintentar»",
+   "Si se corta la red, reintenta con espera creciente; sube primero los temas sueltos pequeños y después los discos grandes"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.90",
   "titulo": "Agente: completa más datos de tus discos",
   "agrega": [
