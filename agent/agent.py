@@ -430,6 +430,9 @@ def run_cloud(cfg, maxn, dry):
     try:
         idx = {"actualizado": today, "albums": build_index(cloud, albums, root)}
         _version(cloud)
+        for e_ in idx["albums"]:
+            if e_.get("falta"):
+                print("PENDIENTE|" + "|".join([e_["ruta"].strip("/"), str(e_.get("artista")), str(e_.get("titulo")), str(e_.get("año")), ",".join(e_["falta"])]))
         cloud.put(f"{AG}/indice.json", json.dumps(idx, ensure_ascii=False).encode(), "application/json", overwrite=True)
     except Exception as e:
         print("Índice falló:", e)
@@ -441,8 +444,6 @@ def run_cloud(cfg, maxn, dry):
         print("mezclas.json:", mezclas.construir(cloud, idx["albums"], bus), "mezclas")
     except Exception as e:
         print("Índice de búsqueda falló:", e)
-    for p_, it_ in sorted(state["pendientes"].items()):
-        print("PENDIENTE|" + p_[len(root):].strip("/") + "|" + ", ".join(str(x) for x in it_))
     cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
     dm = ["# Datos dudosos (no se escribieron)", f"_Actualizado {today}_", "",
           "Las fuentes no coinciden o solo las dice iTunes/Deezer. Revísalos y edítalos en la ficha del disco.", ""]
