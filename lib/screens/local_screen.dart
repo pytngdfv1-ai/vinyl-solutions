@@ -72,7 +72,7 @@ class _LocalScreenState extends State<LocalScreen> {
       setState(() => _syncMsg = items.isEmpty
           ? 'No hay nada nuevo para subir.'
           : 'Subiría ${items.length}:\n${[
-              for (final it in items.take(12)) '• ${it.v.artist} – ${it.v.title} → ${CloudUpload.targetDir(it.v, _cfg.dest).join('/')}',
+              for (final it in items.take(12)) '• ${it.v.artist} – ${it.v.title} → ${CloudUpload.targetDir(it.v, _cfg.dest, flatSingles: true).join('/')}',
             ].join('\n')}${items.length > 12 ? '\n… y ${items.length - 12} más' : ''}');
     } catch (e) {
       if (mounted) setState(() => _syncMsg = 'No se pudo revisar: $e');
