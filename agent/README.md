@@ -8,3 +8,10 @@ Secrets del repo: `KOOFR_EMAIL`, `KOOFR_APP_PASSWORD`, `KOOFR_FOLDER` (opcional,
 Varias nubes: secret `CLOUDS` con una lista JSON, p. ej.
 `[{"name":"koofr","type":"webdav","url":"https://app.koofr.net/dav/Koofr","user":"...","password":"...","folder":"Música"}]`.
 Para sumar otro tipo de nube: nueva clase en `clouds.py`.
+
+## Completar datos (v1.90)
+`sources.completar` junta año / sello / géneros de Wikipedia (es/en), TheAudioDB, MusicBrainz, iTunes y Deezer.
+Escribe un dato si 2 fuentes coinciden o si solo lo tiene una fuente fiable (Wikipedia / MusicBrainz);
+lo demás queda en `_agente/dudosos.md`. Reintenta cada 7 días (hasta 8 veces) por álbum.
+Para carpetas `Idioma/Álbum` sin carpeta de artista, el artista se deduce (nombres de archivo o MusicBrainz) solo para buscar.
+Las carpetas de temas sueltos no cuentan como pendientes de año/sello/géneros/portada.

@@ -9,7 +9,8 @@ import extras
 import organizar
 
 ESQUEMA = 2
-AGENT_KEYS = {"visual", "esquema", "temas", "archivos", "completitud", "revisado", "tipo", "idioma", "formatos_audio"}
+FV = "1.90"   # versión de las reglas de completitud (al cambiar, se recalcula una vez)
+AGENT_KEYS = {"fv", "visual", "esquema", "temas", "archivos", "completitud", "revisado", "tipo", "idioma", "formatos_audio"}
 VACIO = (None, "", [], {})
 
 
@@ -30,14 +31,14 @@ def _lista(cloud, folder):
         return []
 
 
-def construir(cloud, path, root, artist, album, mb):
+def construir(cloud, path, root, artist, album, mb, suelto=False):
     entries = _lista(cloud, path)
     files = [n for n, d in entries if not d]
     dirs = [n for n, d in entries if d]
     audio = sorted((f for f in files if f.lower().endswith(organizar.AUDIO)), key=extras.natural)
     parts = [p for p in path[len(root):].split("/") if p]
     idioma = parts[0] if parts else None
-    sueltos = len(parts) == 2 and bool(audio) and all((organizar.artist_of(f) and organizar.norm(organizar.artist_of(f)) == organizar.norm(parts[-1])) for f in audio)
+    sueltos = suelto or len(parts) == 2 and bool(audio) and all((organizar.artist_of(f) and organizar.norm(organizar.artist_of(f)) == organizar.norm(parts[-1])) for f in audio)
     mbt = {organizar.norm(t.get("titulo") or ""): t for t in (mb or {}).get("temas_mb", [])}
     temas = []
     for i, f in enumerate(audio, 1):
@@ -79,29 +80,31 @@ def construir(cloud, path, root, artist, album, mb):
         if (mb or {}).get(k) not in VACIO:
             n[k] = mb[k]
     falta = []
+    # Una carpeta de temas sueltos no es un álbum: no necesita año, sello, géneros ni portada.
     for k in ("año", "generos", "sello"):
-        if n.get(k) in VACIO:
+        if n.get(k) in VACIO and not sueltos:
             falta.append(k)
-    if not archivos["portada"] and not archivos["portada_hd"]:
+    if not archivos["portada"] and not archivos["portada_hd"] and not sueltos:
         falta.append("portada")
     if not archivos["contraportada"] and not sueltos:
         falta.append("contraportada")
     if audio and archivos["letras"]["sincronizadas"] + archivos["letras"]["texto"] == 0:
         falta.append("letras")
     n["completitud"] = {"completo": not falta, "falta": falta}
+    n["fv"] = FV
     n["revisado"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     return n
 
 
-def actualizar(cloud, path, root, artist, album, mb, dry, log, visual=None):
+def actualizar(cloud, path, root, artist, album, mb, dry, log, visual=None, suelto=False):
     """Escribe o completa album.json. Devuelve True si cambió."""
     if dry:
         return False
     ruta = f"{path}/album.json"
     viejo = _leer(cloud, ruta)
-    if viejo.get("esquema") == ESQUEMA and viejo.get("revisado", "") >= datetime.now(timezone.utc).strftime("%Y-%m-%d")[:8] + "00" and not mb:
+    if viejo.get("esquema") == ESQUEMA and viejo.get("fv") == FV and viejo.get("revisado", "") >= datetime.now(timezone.utc).strftime("%Y-%m-%d")[:8] + "00" and not mb:
         return False
-    nuevo = construir(cloud, path, root, artist, album, mb)
+    nuevo = construir(cloud, path, root, artist, album, mb, suelto=suelto)
     if visual:
         nuevo["visual"] = visual
     res = dict(viejo)

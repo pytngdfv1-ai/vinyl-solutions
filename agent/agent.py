@@ -72,6 +72,25 @@ def es_suelto(path, root, files):
         organizar.artist_of(f) and organizar.norm(organizar.artist_of(f)) == organizar.norm(parts[-1]) for f in audio)
 
 
+def _artista_real(cloud, path, root, files, artist, album, st):
+    """Carpeta Idioma/Álbum sin carpeta de artista: deduce el artista (nombres de archivo o MusicBrainz).
+    Solo para buscar datos; nunca mueve ni renombra nada."""
+    parts = [x for x in path[len(root):].split("/") if x]
+    if len(parts) != 2 or not sueltos.es_idioma(artist):
+        return artist
+    audio = [f for f in files if f.lower().endswith(AUDIO)]
+    arts = {organizar.norm(organizar.artist_of(f) or ""): organizar.artist_of(f) for f in audio}
+    arts.pop("", None)
+    if len(arts) == 1 and organizar.norm(next(iter(arts))) != organizar.norm(album):
+        return next(iter(arts.values()))
+    cache = st.setdefault("artista_inferido", {})
+    hoy = now().strftime("%Y-%m-%d")
+    c = cache.get(path)
+    if c is None or (not c.get("a") and c.get("f", "") <= (now() - dt.timedelta(days=14)).strftime("%Y-%m-%d")):
+        c = cache[path] = {"a": src.artista_de_album(album), "f": hoy}
+    return c.get("a") or artist
+
+
 def clean_album(a):
     return re.sub(r"^\s*(\(?\d{4}\)?\s*[-–.]\s*)", "", a).strip()
 
@@ -82,6 +101,8 @@ def process(cloud, path, files, root, st, pend, dry):
     if not artist or not album:
         return res
     album = clean_album(album)
+    if not es_suelto(path, root, files) and path not in st.get("sueltos", {}):
+        artist = _artista_real(cloud, path, root, files, artist, album, st)
     imgs = [f for f in files if f.lower().endswith(IMG)]
     has_front = any(FRONT.match(f) for f in imgs)
     has_back = any(BACK.match(f) for f in imgs)
@@ -214,23 +235,36 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
                 st.setdefault("meta_intentos", {}).pop(path, None)
                 print(f"  datos limpiados: {artist} – {album}")
         mb_f = mb
-        if not dry and viejo and artist.lower() not in ("español", "espanol", "inglés", "ingles", "english", "spanish") \
-                and any(viejo.get(k) in ficha.VACIO for k in ("año", "generos", "sello")):
-            intentos = st.setdefault("meta_intentos", {})
-            if intentos.get(path, 0) < 4:
+        suelto = es_suelto(path, root, files) or path in st.get("sueltos", {})
+        faltan = [k for k in ("año", "generos", "sello") if viejo.get(k) in ficha.VACIO and (mb or {}).get(k) in ficha.VACIO]
+        if not dry and viejo and not suelto and faltan \
+                and artist.lower() not in ("español", "espanol", "inglés", "ingles", "english", "spanish"):
+            # Reintenta cada 7 días hasta 8 veces (antes se rendía tras 4 intentos seguidos).
+            intentos = st.setdefault("meta2_intentos", {})
+            proximo = st.setdefault("meta2_next", {})
+            hoy = now().strftime("%Y-%m-%d")
+            if intentos.get(path, 0) < 8 and proximo.get(path, "") <= hoy:
                 intentos[path] = intentos.get(path, 0) + 1
+                proximo[path] = (now() + dt.timedelta(days=7)).strftime("%Y-%m-%d")
                 alt = [a for a in {organizar.artist_of(f) for f in files if f.lower().endswith(organizar.AUDIO)} if a and a != artist][:1]
-                extra = src.completar(artist, album, alt)
+                dud = []
+                extra = src.completar(artist, album, alt, dud)
                 if extra:
                     mb_f = {**(mb or {}), **{k: v for k, v in extra.items() if v and not (mb or {}).get(k)}}
                     res["nota"].append("datos")
                     print(f"  datos {artist} – {album}: {extra}")
+                    faltan = [k for k in faltan if k not in extra]
+                if dud:
+                    st.setdefault("dudosos", {})[path] = {"artista": artist, "album": album, "campos": dud}
+                else:
+                    st.get("dudosos", {}).pop(path, None)
+        res["datos_falta"] = bool(faltan) and not suelto
         mb_v = mb if mb and mb.get("mbid") else ({k: viejo.get(k) for k in ("mbid", "formato", "generos", "año")} if viejo.get("mbid") else None)
         imgs_all = src.caa_all(mb_v["mbid"], mb_v.get("rgid")) if mb_v else None
         vis, acc = visual.calcular(cloud, path, files, mb_v, imgs_all, viejo, dry, log)
         for a in acc:
             res["nota"].append(a)
-        if ficha.actualizar(cloud, path, root, artist, album, mb_f, dry, log, visual=vis):
+        if ficha.actualizar(cloud, path, root, artist, album, mb_f, dry, log, visual=vis, suelto=suelto):
             res["nota"].append("ficha")
     except Exception as e:
         log("  extras fallaron:", e)
@@ -296,6 +330,12 @@ def run_cloud(cfg, maxn, dry):
         state = {}
     state.setdefault("albums", {})
     state.setdefault("pendientes", {})
+    if not state.get("v190"):
+        # Una vez: vuelve a revisar los álbumes ya "listos" para completar año / sello / géneros.
+        for s_ in state["albums"].values():
+            if s_.get("ok"):
+                s_["ok"], s_["next"] = False, "2000-01-01"
+        state["v190"] = now().strftime("%Y-%m-%d")
     albums = scan(cloud, root)
     try:
         for o, d, a, n in organizar.organizar(cloud, albums, root, state, dry):
@@ -350,8 +390,8 @@ def run_cloud(cfg, maxn, dry):
         if es_suelto(p, root, files):
             r["back"] = True   # los temas sueltos no necesitan contraportada
         done = r["cover"] and r["meta"]
-        retry = 7 if not done else 30
-        state["albums"][p] = {"ok": done and r["back"], "next": (now() + dt.timedelta(days=retry)).strftime("%Y-%m-%d"),
+        retry = 7 if (not done or r.get("datos_falta")) else 30
+        state["albums"][p] = {"ok": done and r["back"] and not r.get("datos_falta"), "next": (now() + dt.timedelta(days=retry)).strftime("%Y-%m-%d"),
                               "cover": r["cover"], "back": r["back"], "meta": r["meta"], "extras": today,
                                   "intento": 0 if (r["cover"] and r["meta"]) else (state["albums"].get(p, {}).get("intento", 0) + 1)}
         if pend:
@@ -396,6 +436,16 @@ def run_cloud(cfg, maxn, dry):
     except Exception as e:
         print("Índice de búsqueda falló:", e)
     cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
+    dm = ["# Datos dudosos (no se escribieron)", f"_Actualizado {today}_", "",
+          "Las fuentes no coinciden o solo las dice iTunes/Deezer. Revísalos y edítalos en la ficha del disco.", ""]
+    for p, d in sorted(state.get("dudosos", {}).items()):
+        dm.append(f"## {d['artista']} – {d['album']}")
+        for c in d["campos"]:
+            dm.append(f"- {c['campo']}: " + " · ".join(f"{n}: {v}" for n, v in c["valores"]))
+        dm.append("")
+    if not state.get("dudosos"):
+        dm.append("Nada dudoso.")
+    cloud.put(f"{AG}/dudosos.md", "\n".join(dm).encode(), "text/markdown", overwrite=True)
     cloud.put(path_state, json.dumps(state, ensure_ascii=False).encode(), "application/json", overwrite=True)
     inf = [f"# Informe del agente – {today}", "",
            f"- Álbumes en la nube: {report['total']}",
