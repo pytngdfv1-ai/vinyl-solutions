@@ -129,7 +129,7 @@ class LocalSync {
       final it = items[i];
       final v = it.v;
       try {
-        final r = await CloudUpload.run(v, acct, dest: c.dest, cleanNames: true, onProgress: (m, p) {
+        final r = await CloudUpload.run(v, acct, dest: c.dest, cleanNames: true, flatSingles: true, onProgress: (m, p) {
           onProgress?.call('(${i + 1}/${items.length}) $m', (i + p) / items.length);
         });
         files += r.uploaded;

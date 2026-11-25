@@ -25,8 +25,12 @@ class CloudUpload {
   static File _file(String url) => File(Uri.parse(url).toFilePath());
 
   /// Carpeta de la nube donde quedará: [dest]/Artista/Álbum (o Artista/Álbum sin [dest]).
-  static List<String> targetDir(Vinyl v, String? dest) {
+  ///
+  /// Con [flatSingles] un tema suelto va directo a [dest]/Artista (sin carpeta propia):
+  /// así lo encuentra el agente de la nube, que le busca el álbum y lo copia a Artista/Álbum.
+  static List<String> targetDir(Vinyl v, String? dest, {bool flatSingles = false}) {
     final artist = KoofrClient.cleanName(v.artist.isEmpty ? 'Artista desconocido' : v.artist);
+    if (flatSingles && v.single) return [if (dest != null && dest.isNotEmpty) dest, artist];
     final album = v.single
         ? KoofrClient.cleanName(v.title)
         : KoofrClient.cleanName(_name(_file(v.trackUrls.first).parent.path));
@@ -82,11 +86,12 @@ class CloudUpload {
     KoofrSettings acct, {
     String? dest,
     bool cleanNames = false,
+    bool flatSingles = false,
     void Function(String msg, double progress)? onProgress,
   }) async {
     if (!isLocal(v)) throw const KoofrException('Este disco no está en el teléfono');
     final client = KoofrClient(acct);
-    final base = targetDir(v, dest);
+    final base = targetDir(v, dest, flatSingles: flatSingles);
     final files = await _plan(v, clean: cleanNames);
     if (files.isEmpty) throw const KoofrException('No hay archivos para subir');
     var total = 0;

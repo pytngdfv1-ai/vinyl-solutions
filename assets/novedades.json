@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.89",
+  "titulo": "Temas sueltos: el agente de la nube les arma el álbum",
+  "agrega": [
+   "«Subir lo nuevo» deja cada tema suelto directo en Idioma/Artista/ (sin carpeta propia), donde el agente de la nube lo detecta, le busca el álbum y lo copia a Artista/Álbum/"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.88",
   "titulo": "Subir lo nuevo del teléfono a la nube",
   "agrega": [
