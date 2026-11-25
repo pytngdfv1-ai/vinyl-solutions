@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.90",
+  "titulo": "Agente: completa más datos de tus discos",
+  "agrega": [
+   "El agente completa año, sello y géneros con más fuentes (Wikipedia, TheAudioDB, MusicBrainz, iTunes y Deezer) y solo escribe cuando dos coinciden; lo dudoso queda en _agente/dudosos.md",
+   "Reintenta cada semana (antes se rendía tras 4 intentos) y vuelve a revisar los discos que ya estaban «listos»",
+   "Deduce el artista de los discos que están en Inglés/Español sin carpeta de artista, y las carpetas de temas sueltos ya no salen en «Por completar»"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.89",
   "titulo": "Temas sueltos: el agente de la nube les arma el álbum",
   "agrega": [

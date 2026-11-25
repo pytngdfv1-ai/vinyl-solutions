@@ -303,18 +303,84 @@ def wikipedia_meta(artist, album, lang="es"):
     return None
 
 
-def completar(artist, album, alts=()):
-    """Junta año / sello / géneros de varias fuentes gratis (la primera que tenga cada dato)."""
-    out = {}
-    for art in [artist, *alts][:2]:
-        for fn in (lambda a, b: wikipedia_meta(a, b, "es"), theaudiodb_meta, lambda a, b: wikipedia_meta(a, b, "en")):
-            m = fn(art, album)
-            if not m:
+def mb_meta(artist, album):
+    """Una sola consulta a MusicBrainz (año, sello, géneros) para no gastar tiempo."""
+    for alb in album_variants(album)[:2]:
+        r = _mb_try(f'release:"{alb}" AND artist:"{artist}"', alb, artist)
+        if r:
+            return {"año": r.get("año"), "sello": r.get("sello"), "generos": r.get("generos") or [], "fuente": "MusicBrainz"}
+    return None
+
+
+def artista_de_album(album):
+    """Artista de un álbum cuando solo se conoce el título (carpeta Idioma/Álbum).
+    Solo responde si MusicBrainz da un único artista claro; si hay duda, None."""
+    for alb in album_variants(album)[:2]:
+        d = _json("https://musicbrainz.org/ws/2/release-group", {"query": f'releasegroup:"{alb}"', "fmt": "json", "limit": 10}, mb=True)
+        cand = {}
+        for r in (d or {}).get("release-groups", []):
+            if r.get("score", 0) < 95 or not similar(r.get("title"), alb):
                 continue
-            for k in ("año", "sello", "generos"):
-                if m.get(k) and not out.get(k):
-                    out[k] = m[k]
-                    out.setdefault("fuente", m.get("fuente"))
-            if all(out.get(k) for k in ("año", "sello", "generos")):
-                return out
+            credit = "".join((c.get("name", "") + c.get("joinphrase", "")) for c in r.get("artist-credit", []) if isinstance(c, dict)).strip()
+            if credit:
+                cand[norm(credit)] = credit
+        if len(cand) == 1:
+            return next(iter(cand.values()))
+    return None
+
+
+def _vacio(v):
+    return v in (None, "", [], 0)
+
+
+def _coincide(campo, a, b):
+    if campo == "año":
+        return a == b
+    if campo == "sello":
+        return similar(a, b)
+    return any(similar(x, y) for x in a for y in b)
+
+
+def completar(artist, album, alts=(), dudosos=None):
+    """Junta año / sello / géneros de varias fuentes gratis (Wikipedia, TheAudioDB, MusicBrainz, iTunes, Deezer).
+    Escribe un dato si 2 fuentes coinciden, o si solo una lo tiene y es fiable (Wikipedia / MusicBrainz).
+    Si hay desacuerdo o solo lo dice iTunes/Deezer, no lo escribe: lo anota en [dudosos]."""
+    fns = [
+        ("Wikipedia (es)", lambda a, b: wikipedia_meta(a, b, "es"), True),
+        ("TheAudioDB", theaudiodb_meta, False),
+        ("Wikipedia (en)", lambda a, b: wikipedia_meta(a, b, "en"), True),
+        ("MusicBrainz", mb_meta, True),
+        ("iTunes", itunes_meta, False),
+        ("Deezer", deezer_meta, False),
+    ]
+    fuentes = []
+    for art in [a for a in dict.fromkeys([artist, *alts]) if a][:2]:
+        for nombre, fn, fiable in fns:
+            try:
+                m = fn(art, album)
+            except Exception:
+                m = None
+            if m:
+                fuentes.append((nombre, m, fiable))
+        if fuentes:
+            break
+    out = {}
+    nombres = []
+    for campo in ("año", "sello", "generos"):
+        cands = [(n, m.get(campo), f) for n, m, f in fuentes if not _vacio(m.get(campo))]
+        if not cands:
+            continue
+        mejor = None
+        for i, (_, v, _) in enumerate(cands):
+            grupo = [c for j, c in enumerate(cands) if j == i or _coincide(campo, v, c[1])]
+            if mejor is None or len(grupo) > len(mejor):
+                mejor = grupo
+        if len(mejor) >= 2 or (len(cands) == 1 and cands[0][2]):
+            elegido = next((c for c in mejor if c[2]), mejor[0])
+            out[campo] = elegido[1]
+            nombres += [c[0] for c in mejor]
+        elif dudosos is not None:
+            dudosos.append({"campo": campo, "valores": [[n, v] for n, v, _ in cands]})
+    if out:
+        out["fuente"] = " + ".join(dict.fromkeys(nombres))
     return out
