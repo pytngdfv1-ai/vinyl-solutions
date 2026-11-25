@@ -1,5 +1,99 @@
 [
-  {"artista": "Brujería", "album": "Raza odiada", "año": 1995, "sello": "Roadrunner", "generos": ["Grindcore", "Death metal", "Groove metal", "Sludge metal"], "fuente": "Wikipedia"},
-  {"artista": "Attaque 77", "album": "El cielo puede esperar", "año": 1990, "sello": "Radio Trípoli", "generos": ["Punk rock", "Pop punk"], "pais": "Argentina", "fuente": "Wikipedia"},
-  {"artista": "2 Minutos", "album": "Valentín Alsina", "año": 1994, "generos": ["Punk rock", "Street punk"], "pais": "Argentina", "fuente": "Wikipedia"}
+ {
+  "artista": "Brujería",
+  "album": "Raza odiada",
+  "año": 1995,
+  "sello": "Roadrunner",
+  "generos": [
+   "Grindcore",
+   "Death metal",
+   "Groove metal",
+   "Sludge metal"
+  ],
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Attaque 77",
+  "album": "El cielo puede esperar",
+  "año": 1990,
+  "sello": "Radio Trípoli",
+  "generos": [
+   "Punk rock",
+   "Pop punk"
+  ],
+  "pais": "Argentina",
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "2 Minutos",
+  "album": "Valentín Alsina",
+  "año": 1994,
+  "generos": [
+   "Punk rock",
+   "Street punk"
+  ],
+  "pais": "Argentina",
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Café Tacvba",
+  "album": "Cuatro caminos",
+  "año": 2003,
+  "sello": "Universal Music México",
+  "generos": [
+   "Pop rock",
+   "Latin alternative"
+  ],
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Café Tacvba",
+  "album": "Re",
+  "año": 1994,
+  "sello": "Warner Music México",
+  "generos": [
+   "Latin alternative",
+   "Rock en español",
+   "Norteño"
+  ],
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Gustavo Cerati",
+  "album": "Ahí vamos",
+  "año": 2006,
+  "sello": "Sony BMG",
+  "generos": [
+   "Alternative rock",
+   "Power pop",
+   "Pop rock",
+   "Post-grunge",
+   "Hard rock"
+  ],
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Attaque 77",
+  "album": "Antihumano",
+  "año": 2003,
+  "generos": [
+   "Punk rock",
+   "Alternative rock",
+   "Pop punk"
+  ],
+  "pais": "Argentina",
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Attaque 77",
+  "album": "Ángeles caídos",
+  "año": 1992,
+  "generos": [
+   "Punk rock",
+   "Alternative rock",
+   "Pop punk"
+  ],
+  "pais": "Argentina",
+  "fuente": "Wikipedia"
+ }
 ]
