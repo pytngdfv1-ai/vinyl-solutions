@@ -65,6 +65,22 @@ def names(path, root):
     return artist, album
 
 
+def _kn(a, b):
+    return re.sub(r"[^a-z0-9]", "", src.norm(a)) + "|" + re.sub(r"[^a-z0-9]", "", src.norm(b))
+
+
+def cargar_manuales():
+    """Datos verificados a mano (agent/datos_manuales.json): se aplican solo donde el álbum no tiene ese dato."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos_manuales.json"), encoding="utf-8") as f:
+            return {_kn(e["artista"], e["album"]): e for e in json.load(f)}
+    except Exception:
+        return {}
+
+
+MANUALES = cargar_manuales()
+
+
 def es_suelto(path, root, files):
     """Carpeta de artista con temas sueltos (Idioma/Artista/tema): no lleva contraportada."""
     parts = [x for x in path[len(root):].split("/") if x]
@@ -236,6 +252,13 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
                 st.setdefault("meta_intentos", {}).pop(path, None)
                 print(f"  datos limpiados: {artist} – {album}")
         mb_f = mb
+        man = MANUALES.get(_kn(artist, album))
+        if man and not dry:
+            fill = {k: man[k] for k in ("año", "sello", "generos", "pais") if man.get(k) and viejo.get(k) in ficha.VACIO and not (mb or {}).get(k)}
+            if fill:
+                mb_f = {**(mb or {}), **fill}
+                res["nota"].append("datos")
+                print(f"  datos manuales {artist} – {album}: {fill}")
         suelto = es_suelto(path, root, files) or path in st.get("sueltos", {})
         faltan = [k for k in ("año", "generos", "sello") if viejo.get(k) in ficha.VACIO and (mb or {}).get(k) in ficha.VACIO]
         if not dry and viejo and not suelto and faltan \
@@ -369,6 +392,11 @@ def run_cloud(cfg, maxn, dry):
         if p in state.get("sueltos", {}):
             continue   # carpeta de artista con temas sueltos: no es un álbum
         s = state["albums"].get(p, {})
+        man = MANUALES.get(_kn(*[x for x in (p.rstrip("/").split("/")[-2:] if len(p.rstrip("/").split("/")) > 1 else ["", ""])]))
+        if man and state.setdefault("manual_hecho", {}).get(p) != json.dumps(man, sort_keys=True):
+            state["manual_hecho"][p] = json.dumps(man, sort_keys=True)
+            todo.append((p, files))   # hay datos verificados nuevos: se procesa aunque estuviera listo
+            continue
         if s.get("extras") and (s.get("ok") or s.get("next", "") > today):
             continue
         if s and not s.get("extras") and s.get("ok") is False and s.get("next", "") > today and s.get("cover") and s.get("meta"):
