@@ -21,6 +21,7 @@ import 'walkman_screen.dart';
 import 'cloud_space_screen.dart';
 import '../data/objetos3d_flag.dart';
 import 'agent_objects_screen.dart';
+import 'upload_settings_screen.dart';
 
 /// Abre la pantalla del disco (tocadisco, deck o cinta abierta, según el reproductor elegido).
 Future<void> openStage(BuildContext context, VinylStore store, Vinyl v) {
@@ -104,6 +105,14 @@ Future<void> showLibrarySettings(BuildContext context, {VinylStore? store}) asyn
               title: const Text('Portadas sugeridas'),
               subtitle: const Text('Guarda en la carpeta la portada incrustrada o encontrada', style: TextStyle(fontSize: 12)),
               onTap: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => CoverSuggestScreen(store: store!))),
+            ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cloud_upload),
+              title: const Text('Subida desde el teléfono'),
+              subtitle: const Text('Automática, pausa, cola y reintentos', style: TextStyle(fontSize: 12)),
+              onTap: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => UploadSettingsScreen(store: store!))),
             ),
             ListTile(
               dense: true,

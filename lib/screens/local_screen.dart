@@ -9,6 +9,7 @@ import '../data/library_settings.dart';
 import '../data/local_scanner.dart';
 import '../data/local_sync.dart';
 import '../data/vinyl_store.dart';
+import 'upload_settings_screen.dart';
 
 /// Agrega a la biblioteca una carpeta de música del teléfono.
 class LocalScreen extends StatefulWidget {
@@ -82,20 +83,14 @@ class _LocalScreenState extends State<LocalScreen> {
   }
 
   Future<void> _subir() async {
-    if (!_cfg.ready || LocalSync.running) return;
-    LocalSync.running = true;
+    if (!_cfg.ready) return;
     setState(() {
       _syncBusy = true;
       _syncP = 0;
       _syncMsg = 'Revisando la carpeta…';
     });
     try {
-      final items = await LocalSync.plan(_cfg);
-      if (items.isEmpty) {
-        if (mounted) setState(() => _syncMsg = 'No hay nada nuevo para subir.');
-        return;
-      }
-      final r = await LocalSync.upload(_cfg, items, widget.store, onProgress: (m, p) {
+      final r = await LocalSync.runAll(_cfg, store: widget.store, onProgress: (m, p) {
         if (mounted) {
           setState(() {
             _syncMsg = m;
@@ -107,7 +102,6 @@ class _LocalScreenState extends State<LocalScreen> {
     } catch (e) {
       if (mounted) setState(() => _syncMsg = 'No se pudo subir: $e');
     } finally {
-      LocalSync.running = false;
       if (mounted) setState(() => _syncBusy = false);
     }
   }
@@ -190,6 +184,10 @@ class _LocalScreenState extends State<LocalScreen> {
               const SizedBox(width: 10),
               FilledButton(onPressed: _syncBusy || !_cfg.ready ? null : _subir, child: const Text('Subir lo nuevo')),
             ]),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => UploadSettingsScreen(store: widget.store))),
+              child: const Text('Automática, pausa y cola de subida'),
+            ),
           ],
           if (_syncBusy) Padding(padding: const EdgeInsets.only(top: 8), child: LinearProgressIndicator(value: _syncP == 0 ? null : _syncP)),
           if (_syncMsg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_syncMsg, style: const TextStyle(fontSize: 12))),
