@@ -11,6 +11,7 @@ import clouds
 import extras
 import ficha
 import visual
+import manual
 import organizar
 import sueltos
 import sources as src
@@ -349,6 +350,11 @@ def run_cloud(cfg, maxn, dry):
             cloud.put(f"{AG}/sueltos.md", sueltos.informe(state), "text/markdown", overwrite=True)
     except Exception as e:
         print("Temas sueltos falló:", e)
+    try:
+        for rel, ks in manual.aplicar(cloud, albums, root, state, dry):
+            print("Manual:", rel, "->", ", ".join(ks) or "nada nuevo")
+    except Exception as e:
+        print("Datos manuales falló:", e)
     today = now().strftime("%Y-%m-%d")
     FUENTES_V = 5   # súbelo cuando se agreguen fuentes nuevas: reprocesa todo una vez
     if state.get("fuentes_v") != FUENTES_V and not dry:
@@ -435,6 +441,8 @@ def run_cloud(cfg, maxn, dry):
         print("mezclas.json:", mezclas.construir(cloud, idx["albums"], bus), "mezclas")
     except Exception as e:
         print("Índice de búsqueda falló:", e)
+    for p_, it_ in sorted(state["pendientes"].items()):
+        print("PENDIENTE|" + p_[len(root):].strip("/") + "|" + ", ".join(str(x) for x in it_))
     cloud.put(f"{AG}/pendientes.md", "\n".join(md).encode(), "text/markdown", overwrite=True)
     dm = ["# Datos dudosos (no se escribieron)", f"_Actualizado {today}_", "",
           "Las fuentes no coinciden o solo las dice iTunes/Deezer. Revísalos y edítalos en la ficha del disco.", ""]
