@@ -379,13 +379,15 @@ def run_cloud(cfg, maxn, dry):
     except Exception as e:
         print("Datos manuales falló:", e)
     today = now().strftime("%Y-%m-%d")
-    FUENTES_V = 7   # súbelo cuando se agreguen fuentes nuevas: reprocesa todo una vez
+    FUENTES_V = 8   # súbelo cuando se agreguen fuentes nuevas: reprocesa todo una vez
     if state.get("fuentes_v") != FUENTES_V and not dry:
         for s_ in state["albums"].values():
             s_["extras"] = None
         state["fuentes_v"] = FUENTES_V
         state["meta_intentos"] = {}
         state["coveralia"] = {}
+        state["meta2_intentos"] = {}   # si no, el reintento de año/sello/géneros espera 7 días
+        state["meta2_next"] = {}
         print("Fuentes nuevas: se reprocesan todos los álbumes una vez.")
     todo = []
     for p, files in albums:
