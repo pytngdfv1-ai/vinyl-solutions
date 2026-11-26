@@ -70,9 +70,9 @@ def _kn(a, b):
 
 
 def cargar_manuales():
-    """Datos verificados a mano (agent/datos_manuales.json): se aplican solo donde el álbum no tiene ese dato."""
+    """Datos verificados a mano (agent/datos_manuales_web.json): se aplican solo donde el álbum no tiene ese dato."""
     try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos_manuales.json"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos_manuales_web.json"), encoding="utf-8") as f:
             return {_kn(e["artista"], e["album"]): e for e in json.load(f)}
     except Exception:
         return {}
