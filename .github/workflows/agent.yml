@@ -9,6 +9,9 @@ on:
       max_albums:
         description: "Máximo de álbumes por corrida"
         default: "300"
+      solo:
+        description: "Solo álbumes cuya ruta contenga este texto (diagnóstico)"
+        default: ""
       dry_run:
         description: "Solo probar (no escribe)"
         default: "false"
@@ -25,6 +28,7 @@ jobs:
       KOOFR_EMAIL: ${{ secrets.KOOFR_EMAIL }}
       KOOFR_APP_PASSWORD: ${{ secrets.KOOFR_APP_PASSWORD }}
       KOOFR_FOLDER: ${{ secrets.KOOFR_FOLDER }}
+      SOLO: ${{ github.event.inputs.solo }}
       DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
       CLOUDS: ${{ secrets.CLOUDS }}
     steps:
