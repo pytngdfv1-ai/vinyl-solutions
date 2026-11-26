@@ -397,6 +397,9 @@ def run_cloud(cfg, maxn, dry):
             continue   # carpeta de artista con temas sueltos: no es un álbum
         if os.environ.get("SOLO") and os.environ["SOLO"].lower() not in p.lower():
             continue
+        if os.environ.get("SOLO"):
+            todo.append((p, files))
+            continue
         s = state["albums"].get(p, {})
         man = MANUALES.get(_kn(*[x for x in (p.rstrip("/").split("/")[-2:] if len(p.rstrip("/").split("/")) > 1 else ["", ""])]))
         if man and state.setdefault("manual_hecho", {}).get(p) != json.dumps(man, sort_keys=True):
