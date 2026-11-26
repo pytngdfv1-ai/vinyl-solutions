@@ -283,23 +283,50 @@ ROLES = {"guitar", "vocals", "bass", "drums", "keyboards", "piano", "instruments
 ALIAS_WIKI = {("metallica", "black"): "Metallica (album)", ("metallica", "the black album"): "Metallica (album)"}
 
 
+# Grafías del artista que usa Wikipedia y que difieren de las carpetas.
+ALIAS_ARTISTA = {
+    "attaque 77": ["Ataque 77"], "cafe tacvba": ["Café Tacuba", "Café Tacvba"], "la beriso": ["La Beriso"],
+    "patricio rey y sus redonditos de ricota": ["Patricio Rey y sus Redonditos de Ricota", "Los Redonditos de Ricota"],
+    "los redonditos de ricota": ["Patricio Rey y sus Redonditos de Ricota"], "soda stereo": ["Soda Stereo"],
+    "no te va a gustar": ["No te va a gustar"], "ntvg": ["No te va a gustar"], "acdc": ["AC/DC"], "ac dc": ["AC/DC"],
+    "r e m": ["R.E.M."], "rem": ["R.E.M."], "him": ["HIM (banda)", "HIM"],
+}
+
+
+def variantes_artista(artist):
+    v = [artist]
+    v += ALIAS_ARTISTA.get(norm(artist), [])
+    sin = re.sub(r"\s*[\(\[].*?[\)\]]", "", artist).strip()
+    if sin and sin not in v:
+        v.append(sin)
+    if artist.lower().startswith("the "):
+        v.append(artist[4:])
+    return list(dict.fromkeys(v))
+
+
 def wikipedia_meta(artist, album, lang="es"):
     album = ALIAS_WIKI.get((norm(artist), norm(album)), album)
     api = f"https://{lang}.wikipedia.org/w/api.php"
-    q = f"{album} {artist} {'álbum' if lang == 'es' else 'album'}"
-    d = _json(api, {"action": "query", "list": "search", "srsearch": q, "srlimit": 4, "format": "json"})
-    for r in ((d or {}).get("query") or {}).get("search", []):
-        titulo = r.get("title", "")
-        if not (similar(titulo, album) or re.search(r"(?<![a-z0-9])" + re.escape(norm(album)) + r"(?![a-z0-9])", norm(titulo))):
-            continue
-        p = _json(api, {"action": "parse", "page": titulo, "prop": "wikitext", "section": 0, "format": "json"})
-        text = (((p or {}).get("parse") or {}).get("wikitext") or {}).get("*", "")
-        if not text or norm(artist) not in norm(text):
-            continue
-        m = parse_infobox(text, lang)
-        if m["año"] or m["sello"] or m["generos"]:
-            m["fuente"] = f"Wikipedia ({lang})"
-            return m
+    arts = variantes_artista(artist)
+    vistos = set()
+    for ar in arts[:3]:
+        for q in (f"{album} {ar} {'álbum' if lang == 'es' else 'album'}", f'intitle:"{album}" {ar}', f"{album} {ar}"):
+            d = _json(api, {"action": "query", "list": "search", "srsearch": q, "srlimit": 6, "format": "json"})
+            for r in ((d or {}).get("query") or {}).get("search", []):
+                titulo = r.get("title", "")
+                if titulo in vistos:
+                    continue
+                vistos.add(titulo)
+                if not (similar(titulo, album) or re.search(r"(?<![a-z0-9])" + re.escape(norm(album)) + r"(?![a-z0-9])", norm(titulo))):
+                    continue
+                p = _json(api, {"action": "parse", "page": titulo, "prop": "wikitext", "section": 0, "format": "json"})
+                text = (((p or {}).get("parse") or {}).get("wikitext") or {}).get("*", "")
+                if not text or not any(norm(x) in norm(text) for x in arts):
+                    continue
+                m = parse_infobox(text, lang)
+                if m["año"] or m["sello"] or m["generos"]:
+                    m["fuente"] = f"Wikipedia ({lang})"
+                    return m
     return None
 
 
