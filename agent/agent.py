@@ -282,6 +282,8 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
                     st.setdefault("dudosos", {})[path] = {"artista": artist, "album": album, "campos": dud}
                 else:
                     st.get("dudosos", {}).pop(path, None)
+        if os.environ.get("SOLO"):
+            log(f"  [diag] viejo={ {k: viejo.get(k) for k in ('año','sello','generos','fuente')} if viejo else None} faltan={faltan} suelto={suelto} artist={artist!r} intentos={st.get('meta2_intentos', {}).get(path)} next={st.get('meta2_next', {}).get(path)}")
         res["datos_falta"] = bool(faltan) and not suelto
         mb_v = mb if mb and mb.get("mbid") else ({k: viejo.get(k) for k in ("mbid", "formato", "generos", "año")} if viejo.get("mbid") else None)
         imgs_all = src.caa_all(mb_v["mbid"], mb_v.get("rgid")) if mb_v else None
@@ -393,6 +395,8 @@ def run_cloud(cfg, maxn, dry):
     for p, files in albums:
         if p in state.get("sueltos", {}):
             continue   # carpeta de artista con temas sueltos: no es un álbum
+        if os.environ.get("SOLO") and os.environ["SOLO"].lower() not in p.lower():
+            continue
         s = state["albums"].get(p, {})
         man = MANUALES.get(_kn(*[x for x in (p.rstrip("/").split("/")[-2:] if len(p.rstrip("/").split("/")) > 1 else ["", ""])]))
         if man and state.setdefault("manual_hecho", {}).get(p) != json.dumps(man, sort_keys=True):
