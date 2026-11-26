@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.92",
+  "titulo": "Se quita la Línea de tiempo",
+  "agrega": [
+   "El agente completa año, sello y géneros de discos que ya tenían ficha"
+  ],
+  "quita": [
+   "Línea de tiempo (icono de reloj y su PDF)"
+  ]
+ },
+ {
   "v": "1.91",
   "titulo": "Subida automática, pausa y cola de subida",
   "agrega": [
