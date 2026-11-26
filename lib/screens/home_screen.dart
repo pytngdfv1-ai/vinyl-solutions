@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../audio/player_service.dart';
 import '../data/cajon.dart';
-import 'timeline_screen.dart';
 import '../data/objects3d_queue.dart';
 import '../data/library_sync.dart';
 import '../data/tilt.dart';
@@ -268,11 +267,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icon(ring ? Icons.grid_view : Icons.threed_rotation),
                   onPressed: () => UiSettings.setHome(!ring),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Línea de tiempo',
-                icon: const Icon(Icons.timeline),
-                onPressed: () => _push(TimelineScreen(store: widget.store)),
               ),
               IconButton(
                 tooltip: 'Buscar',

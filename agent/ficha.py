@@ -9,7 +9,7 @@ import extras
 import organizar
 
 ESQUEMA = 2
-FV = "1.90"   # versión de las reglas de completitud (al cambiar, se recalcula una vez)
+FV = "1.92"   # versión de las reglas de completitud (al cambiar, se recalcula una vez)
 AGENT_KEYS = {"fv", "visual", "esquema", "temas", "archivos", "completitud", "revisado", "tipo", "idioma", "formatos_audio"}
 VACIO = (None, "", [], {})
 
@@ -111,6 +111,9 @@ def actualizar(cloud, path, root, artist, album, mb, dry, log, visual=None, suel
     for k, v in nuevo.items():
         if k in AGENT_KEYS or res.get(k) in VACIO:
             res[k] = v
+    if not suelto:   # año/sello/géneros ya guardados cuentan aunque esta pasada no los traiga
+        falta = [f for f in res.get("completitud", {}).get("falta", []) if f not in ("año", "generos", "sello") or res.get(f) in VACIO]
+        res["completitud"] = {"completo": not falta, "falta": falta}
     if res == viejo:
         return False
     try:
