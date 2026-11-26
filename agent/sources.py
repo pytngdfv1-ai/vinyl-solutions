@@ -80,14 +80,27 @@ def musicbrainz(artist, album, alt_artists=()):
 
 def _mb_try(q, album, artist, limit=5):
     d = _json("https://musicbrainz.org/ws/2/release", {"query": q, "fmt": "json", "limit": limit}, mb=True)
+    cands = []
     for r in (d or {}).get("releases", []):
         credit = " ".join(c.get("name", "") for c in r.get("artist-credit", []))
         if similar(r.get("title"), album) and (similar(credit, artist) or not artist):
-            full = _json(
-                f"https://musicbrainz.org/ws/2/release/{r['id']}",
-                {"inc": "labels+recordings+genres+release-groups", "fmt": "json"},
-                mb=True,
-            ) or r
+            cands.append((r.get("status") != "Official", r.get("date") or "9999", r, credit))
+    cands.sort(key=lambda x: (x[0], x[1]))   # primero ediciones oficiales y las más antiguas
+    full, elegido = None, None
+    for _no_oficial, _f, r, credit in cands[:3]:
+        f = _json(
+            f"https://musicbrainz.org/ws/2/release/{r['id']}",
+            {"inc": "labels+recordings+genres+release-groups", "fmt": "json"},
+            mb=True,
+        ) or r
+        if full is None:
+            full, elegido = f, (r, credit)
+        if any(l.get("label") for l in f.get("label-info", [])):   # la primera con sello cargado
+            full, elegido = f, (r, credit)
+            break
+    if full is not None:
+        r, credit = elegido
+        if True:
             labels = [l["label"]["name"] for l in full.get("label-info", []) if l.get("label")]
             genres = [g["name"] for g in full.get("genres", [])]
             rg = full.get("release-group") or {}
@@ -110,7 +123,7 @@ def _mb_try(q, album, artist, limit=5):
                 "rgid": rg.get("id"),
                 "titulo": full.get("title"),
                 "artista": credit,
-                "año": year_of(full.get("date")),
+                "año": year_of(rg.get("first-release-date")) or year_of(full.get("date")),
                 "sello": labels[0] if labels else None,
                 "generos": genres,
                 "pistas": tracks,
@@ -134,6 +147,18 @@ def caa(mbid, rgid=None):
                 out["back"] = im.get("image") or url
         if "front" in out:
             break
+    if "back" not in out and rgid:
+        d = _json("https://musicbrainz.org/ws/2/release", {"release-group": rgid, "status": "official", "limit": 5, "fmt": "json"}, mb=True)
+        for r in (d or {}).get("releases", [])[:5]:
+            if r.get("id") == mbid:
+                continue
+            c = _json(f"https://coverartarchive.org/release/{r['id']}")
+            for im in (c or {}).get("images", []):
+                if "back" in [t.lower() for t in im.get("types", [])]:
+                    out["back"] = im.get("image")
+                    break
+            if "back" in out:
+                break
     return out
 
 
@@ -353,6 +378,14 @@ def artista_de_album(album):
                 cand[norm(credit)] = credit
         if len(cand) == 1:
             return next(iter(cand.values()))
+    # Plan B: iTunes tolera la búsqueda solo por título del álbum.
+    d = _json("https://itunes.apple.com/search", {"term": album, "entity": "album", "limit": 10})
+    cand = {}
+    for r in (d or {}).get("results", []):
+        if similar(r.get("collectionName", ""), album) and r.get("artistName"):
+            cand[norm(r["artistName"])] = r["artistName"]
+    if len(cand) == 1:
+        return next(iter(cand.values()))
     return None
 
 
