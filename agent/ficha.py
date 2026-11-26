@@ -96,13 +96,13 @@ def construir(cloud, path, root, artist, album, mb, suelto=False):
     return n
 
 
-def actualizar(cloud, path, root, artist, album, mb, dry, log, visual=None, suelto=False):
+def actualizar(cloud, path, root, artist, album, mb, dry, log, visual=None, suelto=False, corregir=None):
     """Escribe o completa album.json. Devuelve True si cambió."""
     if dry:
         return False
     ruta = f"{path}/album.json"
     viejo = _leer(cloud, ruta)
-    if viejo.get("esquema") == ESQUEMA and viejo.get("fv") == FV and viejo.get("revisado", "") >= datetime.now(timezone.utc).strftime("%Y-%m-%d")[:8] + "00" and not mb:
+    if viejo.get("esquema") == ESQUEMA and viejo.get("fv") == FV and viejo.get("revisado", "") >= datetime.now(timezone.utc).strftime("%Y-%m-%d")[:8] + "00" and not mb and not corregir:
         return False
     nuevo = construir(cloud, path, root, artist, album, mb, suelto=suelto)
     if visual:
@@ -111,6 +111,8 @@ def actualizar(cloud, path, root, artist, album, mb, dry, log, visual=None, suel
     for k, v in nuevo.items():
         if k in AGENT_KEYS or res.get(k) in VACIO:
             res[k] = v
+    if corregir:
+        res.update(corregir)
     if not suelto:   # año/sello/géneros ya guardados cuentan aunque esta pasada no los traiga
         falta = [f for f in res.get("completitud", {}).get("falta", []) if f not in ("año", "generos", "sello") or res.get(f) in VACIO]
         res["completitud"] = {"completo": not falta, "falta": falta}
