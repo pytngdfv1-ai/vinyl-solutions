@@ -115,5 +115,61 @@
   "año": 1985,
   "pais": "Argentina",
   "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Coldplay",
+  "album": "Parachutes",
+  "año": 2000,
+  "sello": "Parlophone",
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Coldplay",
+  "album": "A Rush of Blood to the Head",
+  "año": 2002,
+  "sello": "Parlophone",
+  "generos": [
+   "Alternative rock",
+   "Post-Britpop",
+   "Indie rock"
+  ],
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "Coldplay",
+  "album": "Mylo Xyloto",
+  "año": 2011,
+  "sello": "Parlophone",
+  "generos": [
+   "Alternative rock",
+   "Pop rock",
+   "Dance-rock",
+   "New wave"
+  ],
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "The Doors",
+  "album": "Morrison Hotel",
+  "año": 1970,
+  "sello": "Elektra",
+  "generos": [
+   "Blues rock",
+   "Psicodelia",
+   "R&B"
+  ],
+  "pais": "Estados Unidos",
+  "fuente": "Wikipedia"
+ },
+ {
+  "artista": "AC/DC",
+  "album": "Who Made Who",
+  "año": 1986,
+  "sello": "Albert",
+  "generos": [
+   "Hard rock"
+  ],
+  "pais": "Australia",
+  "fuente": "Wikipedia"
  }
 ]
