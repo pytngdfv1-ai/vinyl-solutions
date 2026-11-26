@@ -90,7 +90,8 @@ def calcular(cloud, path, files, mb, imgs_all, viejo, dry, log):
     acc = []
     vis = dict((viejo or {}).get("visual") or {})
     hoy = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    cover = next((f for f in files if extras.FRONT.match(f) and re.search(r"hd\.", f, re.I)), None) or next((f for f in files if extras.FRONT.match(f)), None)
+    _img = [f for f in files if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]   # "album.json" también calza con FRONT
+    cover = next((f for f in _img if extras.FRONT.match(f) and re.search(r"hd\.", f, re.I)), None) or next((f for f in _img if extras.FRONT.match(f)), None)
     cover_im = None
     thumb_ok = f"{THUMB_DIR}" in [n for n, d in _dirs(cloud, path)]
     if cover and (not vis.get("paleta") or not thumb_ok):
