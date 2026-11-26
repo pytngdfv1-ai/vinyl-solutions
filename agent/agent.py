@@ -282,6 +282,20 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
                     st.setdefault("dudosos", {})[path] = {"artista": artist, "album": album, "campos": dud}
                 else:
                     st.get("dudosos", {}).pop(path, None)
+        corr = None
+        chk = st.setdefault("anio_chequeado", {})
+        if not dry and viejo and not suelto and isinstance(viejo.get("año"), int) and path not in chk \
+                and artist.lower() not in ("español", "espanol", "inglés", "ingles", "english", "spanish"):
+            chk[path] = now().strftime("%Y-%m-%d")   # una sola vez: reediciones guardadas como año original
+            try:
+                ex = src.completar(artist, album, [], []) or {}
+                a2 = ex.get("año")
+                if isinstance(a2, int) and 1900 < a2 < viejo["año"]:
+                    corr = a2
+                    res["nota"].append(f"año {viejo['año']}→{a2}")
+                    print(f"  año corregido {artist} – {album}: {viejo['año']} → {a2}")
+            except Exception as e:
+                log("  año chequeo falló:", e)
         if os.environ.get("SOLO"):
             log(f"  [diag] viejo={ {k: viejo.get(k) for k in ('año','sello','generos','fuente')} if viejo else None} faltan={faltan} suelto={suelto} artist={artist!r} intentos={st.get('meta2_intentos', {}).get(path)} next={st.get('meta2_next', {}).get(path)}")
         res["datos_falta"] = bool(faltan) and not suelto
@@ -290,7 +304,7 @@ def _extras(cloud, path, files, root, artist, album, mb, imgs_caa, st, dry, res)
         vis, acc = visual.calcular(cloud, path, files, mb_v, imgs_all, viejo, dry, log)
         for a in acc:
             res["nota"].append(a)
-        if ficha.actualizar(cloud, path, root, artist, album, mb_f, dry, log, visual=vis, suelto=suelto):
+        if ficha.actualizar(cloud, path, root, artist, album, mb_f, dry, log, visual=vis, suelto=suelto, corregir={"año": corr} if corr else None):
             res["nota"].append("ficha")
     except Exception as e:
         log("  extras fallaron:", e)
