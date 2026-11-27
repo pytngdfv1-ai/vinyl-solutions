@@ -1,5 +1,15 @@
 [
  {
+  "v": "1.96",
+  "titulo": "Borrar los mal ubicados",
+  "agrega": [
+   "Agente → Duplicados → «Mal ubicados»: lista de originales ya copiados a su lugar; seleccionas varios (o todos) y se borran de la nube",
+   "Antes de borrar se vuelve a comprobar que la copia exista con el mismo tamaño",
+   "El agente borra solas las carpetas totalmente vacías y deja la lista en _agente/mal_ubicados.json"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.95",
   "titulo": "Se quita el botón del agente 3D",
   "agrega": [],

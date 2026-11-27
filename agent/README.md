@@ -1,7 +1,7 @@
 # Agente de la nube (gratis)
 Corre cada día en GitHub Actions (`.github/workflows/agent.yml`) y también a mano.
 Por cada álbum (`Artista/Álbum/audio`): completa metadatos (`album.json`), descarga `Portada` y `Contraportada`
-si faltan y deja en `_agente/pendientes.md` los enlaces que no pudo descargar. Nunca borra ni sobrescribe.
+si faltan y deja en `_agente/pendientes.md` los enlaces que no pudo descargar. Nunca sobrescribe; solo borra carpetas totalmente vacías. Los originales mal ubicados ya copiados (verificados) quedan en `_agente/mal_ubicados.json` y se borran desde la app.
 También escribe `_agente/informe.md` y `_agente/estado.json`.
 
 Secrets del repo: `KOOFR_EMAIL`, `KOOFR_APP_PASSWORD`, `KOOFR_FOLDER` (opcional, por defecto `Música`), `DISCOGS_TOKEN` (opcional).
