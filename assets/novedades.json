@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.93",
+  "titulo": "Agente 3D desde la app",
+  "agrega": [
+   "Botón «Ejecutar agente 3D ahora» en Agente → Ejecutar (discografías, duplicados); usa el mismo token, con permiso también en mi-biblioteca-3d"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.92",
   "titulo": "Se quita la Línea de tiempo",
   "agrega": [

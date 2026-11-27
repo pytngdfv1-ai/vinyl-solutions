@@ -472,6 +472,28 @@ class _AgentScreenState extends State<AgentScreen> {
     }
   }
 
+  String? _run3dMsg;
+
+  /// Agente 3D (discografías, duplicados, nombres): mismo token; el token debe incluir también ese repositorio.
+  Future<void> _run3d() async {
+    final t = _tokenCtl.text.trim();
+    if (t.isEmpty) return;
+    setState(() => _run3dMsg = 'Enviando…');
+    try {
+      await _store.write(key: 'agent_gh_token', value: t);
+      final r = await http.post(
+        Uri.parse('https://api.github.com/repos/pytngdfv1-ai/mi-biblioteca-3d/actions/workflows/objetos3d.yml/dispatches'),
+        headers: {'Authorization': 'Bearer $t', 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'},
+        body: jsonEncode({'ref': 'main', 'inputs': {'dry_run': _dry ? 'true' : 'false'}}),
+      );
+      setState(() => _run3dMsg = r.statusCode == 204
+          ? 'Agente 3D en marcha (discografías y duplicados). Mira el resultado en unos minutos.'
+          : 'GitHub respondió ${r.statusCode}. El token debe tener Actions: lectura y escritura también en mi-biblioteca-3d.');
+    } catch (_) {
+      setState(() => _run3dMsg = 'Sin conexión.');
+    }
+  }
+
   String? _ordenMsg;
 
   Future<void> _pedir() async {
@@ -527,6 +549,9 @@ class _AgentScreenState extends State<AgentScreen> {
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Solo probar (no escribe nada)'), value: _dry, onChanged: (v) => setState(() => _dry = v)),
       FilledButton.icon(onPressed: _run, icon: const Icon(Icons.play_arrow), label: const Text('Ejecutar ahora')),
       if (_runMsg != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_runMsg!)),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: _run3d, icon: const Icon(Icons.view_in_ar), label: const Text('Ejecutar agente 3D ahora')),
+      if (_run3dMsg != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_run3dMsg!)),
     ]);
   }
 }
