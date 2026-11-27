@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.94",
+  "titulo": "Avisos al ejecutar el agente",
+  "agrega": [
+   "Si falta el token, los botones «Ejecutar» ahora lo avisan en vez de no hacer nada"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.93",
   "titulo": "Agente 3D desde la app",
   "agrega": [

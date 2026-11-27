@@ -454,7 +454,10 @@ class _AgentScreenState extends State<AgentScreen> {
   Future<void> _run() async {
     final t = _tokenCtl.text.trim();
     final repo = _repoCtl.text.trim();
-    if (t.isEmpty || repo.isEmpty) return;
+    if (t.isEmpty || repo.isEmpty) {
+      setState(() => _runMsg = 'Falta el token de GitHub o el repositorio.');
+      return;
+    }
     setState(() => _runMsg = 'Enviando…');
     try {
       await _store.write(key: 'agent_gh_token', value: t);
@@ -477,7 +480,10 @@ class _AgentScreenState extends State<AgentScreen> {
   /// Agente 3D (discografías, duplicados, nombres): mismo token; el token debe incluir también ese repositorio.
   Future<void> _run3d() async {
     final t = _tokenCtl.text.trim();
-    if (t.isEmpty) return;
+    if (t.isEmpty) {
+      setState(() => _run3dMsg = 'Falta el token de GitHub: pégalo arriba en «Token de GitHub» (el mismo del agente principal).');
+      return;
+    }
     setState(() => _run3dMsg = 'Enviando…');
     try {
       await _store.write(key: 'agent_gh_token', value: t);
