@@ -11,6 +11,7 @@ import clouds
 import extras
 import ficha
 import visual
+import malubicados
 import manual
 import organizar
 import sueltos
@@ -470,6 +471,12 @@ def run_cloud(cfg, maxn, dry):
         md.append("")
     if state.get("duplicados"):
         cloud.put(f"{AG}/duplicados.md", organizar.informe(state), "text/markdown", overwrite=True)
+    try:
+        malubicados.guardar(cloud, malubicados.construir(cloud, state, root), AG, today)
+        for b_ in malubicados.borrar_vacias(cloud, root):
+            print("Carpeta vacía borrada:", b_)
+    except Exception as e:
+        print("mal ubicados:", e)
     hist_path = f"{AG}/historial.json"
     try:
         hist = json.loads(cloud.get(hist_path)) if cloud.exists(hist_path) else []

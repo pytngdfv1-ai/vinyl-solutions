@@ -30,6 +30,13 @@ class Cloud:
         self.mkdir(dst.rpartition("/")[0])
         return self.put(dst, self.get(src))
 
+    def size(self, path):
+        """Tamaño en bytes de un archivo (None si no existe o no se sabe)."""
+        return None
+
+    def delete(self, path):
+        raise NotImplementedError
+
     def exists(self, path):
         parent, _, name = path.rpartition("/")
         try:
@@ -93,6 +100,20 @@ class WebDav(Cloud):
             return True
         return Cloud.copy(self, src, dst)
 
+    def size(self, path):
+        r = self.s.request("PROPFIND", self._url(path), headers={"Depth": "0"}, timeout=60)
+        if r.status_code != 207:
+            return None
+        n = ET.fromstring(r.content).find(".//{DAV:}getcontentlength")
+        try:
+            return int(n.text)
+        except Exception:
+            return None
+
+    def delete(self, path):
+        r = self.s.request("DELETE", self._url(path), timeout=120)
+        return r.status_code in (200, 202, 204)
+
     def put(self, path, data, ctype="application/octet-stream", overwrite=False):
         if not overwrite and self.exists(path):
             return False
@@ -123,6 +144,20 @@ class Local(Cloud):
 
     def mkdir(self, path):
         os.makedirs(self._p(path), exist_ok=True)
+
+    def size(self, path):
+        p = self._p(path)
+        return os.path.getsize(p) if os.path.isfile(p) else None
+
+    def delete(self, path):
+        p = self._p(path)
+        if os.path.isdir(p):
+            os.rmdir(p)
+            return True
+        if os.path.isfile(p):
+            os.remove(p)
+            return True
+        return False
 
     def put(self, path, data, ctype="", overwrite=False):
         p = self._p(path)
