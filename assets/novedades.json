@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.95",
+  "titulo": "Se quita el botón del agente 3D",
+  "agrega": [],
+  "quita": [
+   "Botón «Ejecutar agente 3D ahora» (el agente 3D sigue corriendo solo 4 veces al día)"
+  ]
+ },
+ {
   "v": "1.94",
   "titulo": "Avisos al ejecutar el agente",
   "agrega": [
