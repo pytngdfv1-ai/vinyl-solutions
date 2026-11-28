@@ -1,5 +1,13 @@
 [
  {
+  "v": "1.99",
+  "titulo": "Consultar a Claude desde Pendientes",
+  "agrega": [
+   "Agente → Pendientes → «Consultar a Claude (copiar lista)»: copia los álbumes por completar (hasta 40) con instrucciones listas para pegar en tu chat con Claude"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.98",
   "titulo": "Aviso de «Pedir ejecución» corregido",
   "agrega": [
