@@ -134,7 +134,7 @@ class _AgentScreenState extends State<AgentScreen> {
       length: 6,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Agente'),
+          title: const Text('Centro de agentes'),
           actions: [IconButton(tooltip: 'Actualizar', icon: const Icon(Icons.refresh), onPressed: _load)],
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(text: 'Resumen'),
@@ -445,7 +445,7 @@ class _AgentScreenState extends State<AgentScreen> {
 
   // ---- Ejecutar ahora ----
   final _tokenCtl = TextEditingController();
-  final _repoCtl = TextEditingController(text: 'pytngdfv1-ai/vinyl-solutions');
+  final _repoCtl = TextEditingController(text: 'pytngdfv1-ai/mi-biblioteca-agentes');
   bool _dry = false;
   bool _tokenLoaded = false;
   String? _runMsg;
@@ -456,7 +456,9 @@ class _AgentScreenState extends State<AgentScreen> {
     _tokenLoaded = true;
     try {
       _tokenCtl.text = await _store.read(key: 'agent_gh_token') ?? '';
-      _repoCtl.text = await _store.read(key: 'agent_gh_repo') ?? _repoCtl.text;
+      final guardado = await _store.read(key: 'agent_gh_repo');
+      // Los agentes pasaron al repo mi-biblioteca-agentes: se migra el repo viejo guardado.
+      if (guardado != null && guardado.isNotEmpty && !guardado.endsWith('/vinyl-solutions')) _repoCtl.text = guardado;
       if (mounted) setState(() {});
     } catch (_) {}
   }
