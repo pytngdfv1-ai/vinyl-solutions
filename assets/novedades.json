@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.97",
+  "titulo": "Centro de agentes",
+  "agrega": [
+   "Ajustes → «Centro de agentes» (antes «Agente»): los agentes ahora viven en el repo privado mi-biblioteca-agentes y «Ejecutar ahora» apunta allí",
+   "El token de GitHub debe tener Actions (lectura y escritura) sobre mi-biblioteca-agentes"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.96",
   "titulo": "Borrar los mal ubicados",
   "agrega": [
