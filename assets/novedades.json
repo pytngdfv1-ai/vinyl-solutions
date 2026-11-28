@@ -1,5 +1,14 @@
 [
  {
+  "v": "2.0",
+  "titulo": "Ver carpeta cuando un tema no suena",
+  "agrega": [
+   "Si un tema no se puede reproducir, el aviso trae «Ver carpeta»: abre el explorador de la nube justo en la carpeta de ese disco para ver su contenido (en Walkman, iPod, carrete y escenario)",
+   "Agente: los álbumes con año 0 (dato basura de MusicBrainz) ahora se completan; deberían bajar los pendientes de año, sello y géneros"
+  ],
+  "quita": []
+ },
+ {
   "v": "1.99",
   "titulo": "Consultar a Claude desde Pendientes",
   "agrega": [
