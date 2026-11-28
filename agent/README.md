@@ -15,3 +15,5 @@ Escribe un dato si 2 fuentes coinciden o si solo lo tiene una fuente fiable (Wik
 lo demás queda en `_agente/dudosos.md`. Reintenta cada 7 días (hasta 8 veces) por álbum.
 Para carpetas `Idioma/Álbum` sin carpeta de artista, el artista se deduce (nombres de archivo o MusicBrainz) solo para buscar.
 Las carpetas de temas sueltos no cuentan como pendientes de año/sello/géneros/portada.
+
+> **Los agentes ahora corren en el repo privado `mi-biblioteca-agentes`.** Esta carpeta se conserva solo porque `version.yml` usa `agent.py`; no la edites aquí.
