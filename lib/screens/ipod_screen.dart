@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../audio/player_service.dart';
 import '../models/vinyl.dart';
 import '../widgets/cover_art.dart';
+import 'play_error.dart';
 
 String _fmt(Duration d) {
   final m = d.inMinutes, s = d.inSeconds % 60;
@@ -47,7 +48,7 @@ class _IpodScreenState extends State<IpodScreen> {
     try {
       await _ps.start(v);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo reproducir')));
+      if (mounted) showPlayError(context, v);
     }
   }
 
