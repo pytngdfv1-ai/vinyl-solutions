@@ -198,6 +198,17 @@ class _AgentScreenState extends State<AgentScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InfoScreen(vinyl: found!, focus: campo, store: widget.store)));
   }
 
+  /// Arma un texto con los álbumes por completar para pegarlo en un chat con Claude.
+  void _copiarParaClaude() {
+    final lista = _faltas.take(40).map((e) => '- ${e['artista']} – ${e['titulo']} (falta: ${(e['falta'] as List).join(', ')})').join('\n');
+    final txt = 'Completa los datos de estos álbumes de mi biblioteca (Mi Biblioteca). Busca en la web fuentes fiables (Wikipedia, MusicBrainz, Discogs) '
+        'y responde SOLO un JSON para agregar a agent/datos_manuales_web.json del repo pytngdfv1-ai/mi-biblioteca-agentes. '
+        'Cada elemento: {"artista":"","album":"","año":1980 (AÑO DE LA EDICIÓN ORIGINAL, no reediciones),"sello":"","generos":["",""],"fuente":""}. '
+        'Si no estás seguro de un dato, omítelo.\n\n$lista';
+    Clipboard.setData(ClipboardData(text: txt));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Copiado (${_faltas.length > 40 ? 40 : _faltas.length} álbumes). Pégalo en tu chat con Claude.')));
+  }
+
   Widget _pendientesTab() {
     final items = <String, List<(String, String)>>{};
     String? cur;
@@ -217,6 +228,13 @@ class _AgentScreenState extends State<AgentScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text('Por completar (${_faltas.length} álbumes) — toca para editar',
               style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.amber)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(onPressed: _copiarParaClaude, icon: const Icon(Icons.smart_toy_outlined), label: const Text('Consultar a Claude (copiar lista)')),
+          ),
         ),
         for (final e in _faltas)
           ExpansionTile(
