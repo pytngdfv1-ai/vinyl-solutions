@@ -1,5 +1,13 @@
 [
  {
+  "v": "2.9",
+  "titulo": "Letras guardadas en la nube",
+  "agrega": [
+   "«Completar este disco» ahora guarda en la nube (Letras/) la letra de cada tema que aún no la tiene, la que ya ves de LRCLIB o la pegada, y actualiza la ficha: el aviso «Falta: letras» desaparece; si quedan temas sin letra, dice cuáles"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.8",
   "titulo": "Si un tema se movió, lo encuentra solo",
   "agrega": [
