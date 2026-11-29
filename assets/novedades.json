@@ -1,5 +1,13 @@
 [
  {
+  "v": "2.2",
+  "titulo": "Agente local: Completar este disco",
+  "agrega": [
+   "Información del disco → «Completar este disco»: busca año, sello y géneros con iTunes, Deezer y MusicBrainz (uno a la vez, solo cuando lo pides) y llena solo lo que falta; toma el año más antiguo y lo guarda en la nube"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.1",
   "titulo": "Carpetas sin audio",
   "agrega": [
