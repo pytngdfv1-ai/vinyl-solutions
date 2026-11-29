@@ -1,5 +1,13 @@
 [
  {
+  "v": "3.0",
+  "titulo": "Enlace a la herramienta Gemini",
+  "agrega": [
+   "Información del disco → «Herramienta Gemini (datos y letras)»: abre la herramienta que, desde una captura, genera el .md de datos y letras para pegar aquí"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.9",
   "titulo": "Letras guardadas en la nube",
   "agrega": [

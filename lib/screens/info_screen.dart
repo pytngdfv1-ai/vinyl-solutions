@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'pegar_datos_dialog.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../data/disc_lookup.dart';
 import '../data/lyrics.dart';
 import '../data/vinyl_store.dart';
@@ -414,6 +415,14 @@ class _InfoScreenState extends State<InfoScreen> {
                     label: Text(_completing ? _step : 'Completar este disco'),
                   ),
                 ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri.parse('https://share.gemini.google/iSkcx8BWJlJG'), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('Herramienta Gemini (datos y letras)'),
+                ),
+              ),
               if (_aj != null)
                 Align(
                   alignment: Alignment.centerLeft,
