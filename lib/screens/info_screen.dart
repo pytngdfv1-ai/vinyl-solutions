@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/album_json.dart';
+import '../data/disc_lookup.dart';
 import '../data/lyrics.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
@@ -92,6 +93,46 @@ class _InfoScreenState extends State<InfoScreen> {
     final ctx = key?.currentContext;
     if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 300), alignment: .1);
     _nodes[f]?.requestFocus();
+  }
+
+  bool _completing = false;
+  String _step = '';
+
+  /// Agente local: completa año, sello y géneros vacíos con iTunes, Deezer y MusicBrainz y los guarda.
+  Future<void> _complete() async {
+    final artist = _ctl['artista']!.text.trim(), album = _ctl['titulo']!.text.trim();
+    if (artist.isEmpty || album.isEmpty) return;
+    setState(() {
+      _completing = true;
+      _step = 'Buscando…';
+    });
+    final d = await DiscLookup.find(artist, album, onStep: (s) {
+      if (mounted) setState(() => _step = s);
+    });
+    var n = 0;
+    if (_ctl['año']!.text.trim().isEmpty && d.year != null) {
+      _ctl['año']!.text = '${d.year}';
+      n++;
+    }
+    if (_ctl['sello']!.text.trim().isEmpty && (d.label ?? '').isNotEmpty) {
+      _ctl['sello']!.text = d.label!;
+      n++;
+    }
+    if (_ctl['generos']!.text.trim().isEmpty && d.genres.isNotEmpty) {
+      _ctl['generos']!.text = d.genres.join(', ');
+      n++;
+    }
+    if (!mounted) return;
+    setState(() => _completing = false);
+    if (n > 0) {
+      await _save();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Completado ($n): ${d.sources.join(', ')}')));
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(d.isEmpty ? 'No encontré datos de este disco' : 'Ya tiene todo lo que encontré')));
+    }
   }
 
   Future<void> _save() async {
@@ -211,6 +252,17 @@ class _InfoScreenState extends State<InfoScreen> {
                   padding: EdgeInsets.only(bottom: 12),
                   child: Text('Este disco no está en una nube: solo se puede ver. Súbelo a la nube para editar su ficha.',
                       style: TextStyle(color: Colors.white60, fontSize: 12)),
+                ),
+              if (_aj != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: _completing ? null : _complete,
+                    icon: _completing
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.auto_fix_high),
+                    label: Text(_completing ? _step : 'Completar este disco'),
+                  ),
                 ),
               if (falta.isNotEmpty)
                 Padding(
