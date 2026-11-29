@@ -1,5 +1,13 @@
 [
  {
+  "v": "2.5",
+  "titulo": "Pegar o subir datos",
+  "agrega": [
+   "Información del disco → «Pegar o subir datos»: pega o sube un resumen «Campo: valor» (de Gemini, ChatGPT, Claude…), muestra valor actual → nuevo y al confirmar lo guarda al instante en la ficha"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.4",
   "titulo": "Historial de «Completar datos»",
   "agrega": [
