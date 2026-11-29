@@ -1,5 +1,13 @@
 [
  {
+  "v": "2.3",
+  "titulo": "Completar datos desde la ficha del disco",
+  "agrega": [
+   "Botón «Completar datos (agente)» junto a «Editar nombres»: busca año, sello y géneros del disco (iTunes, Deezer, MusicBrainz) y completa lo que falta; sirve también para discos fuera de la nube (guarda el año)"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.2",
   "titulo": "Agente local: Completar este disco",
   "agrega": [
