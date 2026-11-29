@@ -1,5 +1,13 @@
 [
  {
+  "v": "2.4",
+  "titulo": "Historial de «Completar datos»",
+  "agrega": [
+   "Agente → Duplicados → «Completados desde la app»: lista lo que el botón «Completar datos» rellenó en cada disco (año, sello, géneros), con fecha y fuentes"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.3",
   "titulo": "Completar datos desde la ficha del disco",
   "agrega": [
