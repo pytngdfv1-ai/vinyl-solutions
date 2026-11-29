@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/album_json.dart';
 import '../data/completados.dart';
+import 'pegar_datos_dialog.dart';
 import '../data/disc_lookup.dart';
 import '../data/lyrics.dart';
 import '../data/vinyl_store.dart';
@@ -141,6 +142,19 @@ class _InfoScreenState extends State<InfoScreen> {
     }
   }
 
+  /// Pegar o subir un resumen de datos (de cualquier IA): vista previa y se aplica al instante.
+  Future<void> _pegar() async {
+    final r = await pegarDatosDialog(context, {for (final k in _ctl.keys) k: _ctl[k]!.text.trim()});
+    if (r == null || r.isEmpty) return;
+    final lleno = <String, dynamic>{};
+    for (final e in r.entries) {
+      _ctl[e.key]?.text = e.value;
+      lleno[e.key] = e.key == 'generos' ? e.value.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList() : e.value;
+    }
+    await _save();
+    await Completados.add(_ctl['artista']!.text.trim(), _ctl['titulo']!.text.trim(), lleno, const ['Datos pegados'], true);
+  }
+
   Future<void> _save() async {
     if (_aj == null) return;
     setState(() => _saving = true);
@@ -269,6 +283,11 @@ class _InfoScreenState extends State<InfoScreen> {
                         : const Icon(Icons.auto_fix_high),
                     label: Text(_completing ? _step : 'Completar este disco'),
                   ),
+                ),
+              if (_aj != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(onPressed: _pegar, icon: const Icon(Icons.content_paste), label: const Text('Pegar o subir datos')),
                 ),
               if (falta.isNotEmpty)
                 Padding(
