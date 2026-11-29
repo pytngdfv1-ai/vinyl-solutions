@@ -47,6 +47,18 @@ class DiscLookup {
     }
   }
 
+  /// Álbum al que pertenece un tema (iTunes, por canción). null si no hay coincidencia clara.
+  static Future<String?> albumOfTrack(String artist, String track) async {
+    final it = await _json(Uri.https('itunes.apple.com', '/search', {'term': '$artist $track', 'entity': 'song', 'limit': '10'}));
+    for (final r in ((it?['results'] as List?) ?? const [])) {
+      if (r is Map && _same('${r['artistName']}', artist) && _same('${r['trackName']}'.replaceAll(RegExp(r'\s*[\(\[].*'), ''), track)) {
+        final a = '${r['collectionName'] ?? ''}'.replaceAll(RegExp(r'\s*[\(\[].*'), '').trim();
+        if (a.isNotEmpty) return a;
+      }
+    }
+    return null;
+  }
+
   static Future<DiscData> find(String artist, String album, {void Function(String)? onStep}) async {
     final key = '${_n(artist)}|${_n(album)}';
     final hit = _cache[key];

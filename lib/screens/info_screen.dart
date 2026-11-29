@@ -28,6 +28,7 @@ class InfoScreen extends StatefulWidget {
 class _InfoScreenState extends State<InfoScreen> {
   static const _fields = <(String, String)>[
     ('titulo', 'Título'),
+    ('album', 'Álbum al que pertenece'),
     ('artista', 'Artista'),
     ('año', 'Año'),
     ('sello', 'Sello'),
@@ -79,7 +80,7 @@ class _InfoScreenState extends State<InfoScreen> {
     _ctl['titulo']!.text = _asText(j['titulo']).isEmpty ? v.title : _asText(j['titulo']);
     _ctl['artista']!.text = _asText(j['artista']).isEmpty ? v.artist : _asText(j['artista']);
     _ctl['año']!.text = _asText(j['año']).isEmpty ? (v.year > 0 ? '${v.year}' : '') : _asText(j['año']);
-    for (final k in ['sello', 'generos', 'pais']) {
+    for (final k in ['album', 'sello', 'generos', 'pais']) {
       _ctl[k]!.text = _asText(j[k]);
     }
     if (k0(j['generos']).isEmpty && (v.genre ?? '').isNotEmpty) _ctl['generos']!.text = v.genre!;
@@ -113,11 +114,23 @@ class _InfoScreenState extends State<InfoScreen> {
       _completing = true;
       _step = 'Buscando…';
     });
-    final d = await DiscLookup.find(artist, album, onStep: (s) {
+    var albumReal = album;
+    final lleno = <String, dynamic>{};
+    if (v.single) {
+      // Tema suelto: primero se averigua a qué álbum pertenece y con ese se buscan los datos.
+      if (_ctl['album']!.text.trim().isEmpty) {
+        final a = await DiscLookup.albumOfTrack(artist, album);
+        if (a != null) {
+          _ctl['album']!.text = a;
+          lleno['album'] = a;
+        }
+      }
+      if (_ctl['album']!.text.trim().isNotEmpty) albumReal = _ctl['album']!.text.trim();
+    }
+    final d = await DiscLookup.find(artist, albumReal, onStep: (s) {
       if (mounted) setState(() => _step = s);
     });
-    var n = 0;
-    final lleno = <String, dynamic>{};
+    var n = lleno.length;
     if (_ctl['año']!.text.trim().isEmpty && d.year != null) {
       _ctl['año']!.text = '${d.year}';
       lleno['año'] = d.year;
@@ -157,6 +170,7 @@ class _InfoScreenState extends State<InfoScreen> {
     final r = await pegarDatosDialog(context, {for (final k in _ctl.keys) k: _ctl[k]!.text.trim()});
     if (r == null || r.isEmpty) return;
     final lleno = <String, dynamic>{};
+    if (r.containsKey('album') && !v.single) r['titulo'] = r.remove('album')!;
     for (final e in r.entries) {
       _ctl[e.key]?.text = e.value;
       lleno[e.key] = e.key == 'generos' ? e.value.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList() : e.value;
@@ -170,6 +184,7 @@ class _InfoScreenState extends State<InfoScreen> {
     setState(() => _saving = true);
     final ch = <String, dynamic>{
       'titulo': _ctl['titulo']!.text.trim(),
+      'album': _ctl['album']!.text.trim(),
       'artista': _ctl['artista']!.text.trim(),
       'sello': _ctl['sello']!.text.trim(),
       'pais': _ctl['pais']!.text.trim(),
@@ -444,7 +459,8 @@ class _InfoScreenState extends State<InfoScreen> {
                       ),
                   ]),
                 ),
-              for (final f in _fields) _field(f.$1, f.$2),
+              for (final f in _fields)
+                if (f.$1 != 'album' || v.single) _field(f.$1, f.$1 == 'titulo' ? (v.single ? 'Tema' : 'Título del álbum') : f.$2),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Wrap(spacing: 8, children: [
