@@ -1,5 +1,15 @@
 [
  {
+  "v": "3.1",
+  "titulo": "Dudas de los agentes y campo Álbum",
+  "agrega": [
+   "Centro de agentes → «Dudas de los agentes»: elige una o varias, acepta una opción, escribe otro valor o descarta; el agente lo aplica solo; «Consultar a Claude» copia la lista",
+   "Temas sueltos: la ficha muestra «Tema» y el nuevo campo «Álbum al que pertenece»; «Completar este disco» lo busca solo",
+   "Los agentes publican sus dudas y guardan las respuestas en la nube"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.0",
   "titulo": "Enlace a la herramienta Gemini",
   "agrega": [
