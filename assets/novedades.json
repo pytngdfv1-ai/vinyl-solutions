@@ -1,5 +1,13 @@
 [
  {
+  "v": "2.7",
+  "titulo": "Pegar o subir letras",
+  "agrega": [
+   "Información del disco → en cada tema, botón «Pegar o subir letra»: acepta el .md de una IA (sección «## Letra»), un .lrc sincronizado o texto; se guarda al instante en la app y, si el disco está en la nube, en Letras/<tema>.lrc|.txt"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.6",
   "titulo": "La lupa busca también en Discografías",
   "agrega": [

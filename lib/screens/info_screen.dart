@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/album_json.dart';
 import '../data/completados.dart';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'pegar_datos_dialog.dart';
 import '../data/disc_lookup.dart';
 import '../data/lyrics.dart';
@@ -199,6 +202,66 @@ class _InfoScreenState extends State<InfoScreen> {
     return out;
   }
 
+  /// Pegar o subir la letra de un tema (formato .md de una IA, .lrc o texto) y guardarla al instante.
+  Future<void> _pegarLetra(int i) async {
+    final ctl = TextEditingController();
+    final title = v.tracks[i];
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dc) => StatefulBuilder(builder: (dc, set) {
+        final r = ctl.text.trim().isEmpty ? null : LyricsService.parseText(ctl.text);
+        return AlertDialog(
+          title: Text('Letra: $title'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TextField(
+                controller: ctl,
+                minLines: 5,
+                maxLines: 10,
+                onChanged: (_) => set(() {}),
+                decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Pega la letra o el archivo .md / .lrc'),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.upload_file),
+                label: const Text('Elegir archivo'),
+                onPressed: () async {
+                  final f = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
+                  final b = f?.files.single.bytes;
+                  if (b != null) {
+                    ctl.text = utf8.decode(b, allowMalformed: true);
+                    set(() {});
+                  }
+                },
+              ),
+              if (r != null)
+                Text('${r.$1.plain.split('\n').where((x) => x.trim().isNotEmpty).length} líneas${r.$3 ? ' · sincronizada (.lrc)' : ''}',
+                    style: const TextStyle(color: Colors.white60)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dc, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: r == null ? null : () => Navigator.pop(dc, true), child: const Text('Guardar')),
+          ],
+        );
+      }),
+    );
+    if (ok != true) return;
+    final (l, texto, esLrc) = LyricsService.parseText(ctl.text);
+    await LyricsService.save(v.artist, title, l);
+    var nube = false;
+    if (_aj != null && i < v.trackUrls.length) {
+      try {
+        final file = _aj!.client.relSegments(v.trackUrls[i]).last;
+        final stem = file.contains('.') ? file.substring(0, file.lastIndexOf('.')) : file;
+        nube = await _aj!.client.putBytes([..._aj!.dir, 'Letras'], '$stem.${esLrc ? 'lrc' : 'txt'}',
+            Uint8List.fromList(utf8.encode(texto)), type: 'text/plain');
+      } catch (_) {}
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(nube ? 'Letra guardada en la app y en la nube' : 'Letra guardada en la app')));
+    }
+  }
+
   void _lyric(String title) {
     showModalBottomSheet<void>(
       context: context,
@@ -326,11 +389,18 @@ class _InfoScreenState extends State<InfoScreen> {
                   subtitle: i < temas.length && temas[i]['duracion_ms'] != null
                       ? Text(_dur((temas[i]['duracion_ms'] as num).toInt()))
                       : null,
-                  trailing: IconButton(
-                    tooltip: 'Ver letra',
-                    icon: const Icon(Icons.lyrics_outlined),
-                    onPressed: () => _lyric(v.tracks[i]),
-                  ),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      tooltip: 'Pegar o subir letra',
+                      icon: const Icon(Icons.content_paste),
+                      onPressed: () => _pegarLetra(i),
+                    ),
+                    IconButton(
+                      tooltip: 'Ver letra',
+                      icon: const Icon(Icons.lyrics_outlined),
+                      onPressed: () => _lyric(v.tracks[i]),
+                    ),
+                  ]),
                 ),
             ]),
     );
