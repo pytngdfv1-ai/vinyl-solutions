@@ -39,6 +39,7 @@ class _InfoScreenState extends State<InfoScreen> {
   final _keys = <String, GlobalKey>{};
   late final AlbumJson? _aj = AlbumJson.of(widget.vinyl);
   Map<String, dynamic> _j = {};
+  List<String> _sinLetra = []; // temas que aún no tienen letra en la nube (tras «Completar»)
   bool _loading = true;
   bool _dirty = false;
   bool _saving = false;
@@ -132,9 +133,14 @@ class _InfoScreenState extends State<InfoScreen> {
       n++;
     }
     if (!mounted) return;
+    setState(() => _step = 'Letras…');
+    final nl = await _guardarLetras();
+    if (!mounted) return;
     setState(() => _completing = false);
+    if (nl > 0) n += nl;
     if (n > 0) {
       await _save();
+      if (nl > 0) lleno['letras'] = '$nl guardadas';
       await Completados.add(artist, album, lleno, d.sources, true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Completado ($n): ${d.sources.join(', ')}')));
@@ -198,8 +204,69 @@ class _InfoScreenState extends State<InfoScreen> {
     }
     if (v.coverUrl == null) out.add('portada');
     final l = (_j['archivos'] as Map?)?['letras'] as Map?;
-    if (l != null && ((l['sincronizadas'] ?? 0) as num) + ((l['texto'] ?? 0) as num) == 0) out.add('letras');
+    if (_sinLetra.isNotEmpty || (l != null && ((l['sincronizadas'] ?? 0) as num) + ((l['texto'] ?? 0) as num) == 0)) out.add('letras');
     return out;
+  }
+
+  static String _stemOf(String file) => file.contains('.') ? file.substring(0, file.lastIndexOf('.')) : file;
+
+  /// Guarda en la nube (Letras/<tema>.lrc|.txt) la letra de cada tema que aún no la tiene
+  /// (la de LRCLIB o la pegada a mano) y actualiza el conteo de la ficha. Devuelve cuántas guardó.
+  Future<int> _guardarLetras() async {
+    final aj = _aj;
+    if (aj == null || v.trackUrls.isEmpty) return 0;
+    var have = <String>{};
+    try {
+      have = (await aj.client.browse([...aj.dir, 'Letras'])).where((e) => !e.isDir).map((e) => e.name.toLowerCase()).toSet();
+    } catch (_) {}
+    var guardadas = 0;
+    final faltan = <String>[];
+    var sync = 0, txt = 0;
+    for (var i = 0; i < v.trackUrls.length && i < v.tracks.length; i++) {
+      final stem = _stemOf(aj.client.relSegments(v.trackUrls[i]).last);
+      if (have.contains('${stem.toLowerCase()}.lrc')) {
+        sync++;
+        continue;
+      }
+      if (have.contains('${stem.toLowerCase()}.txt')) {
+        txt++;
+        continue;
+      }
+      final l = await LyricsService.get(v.artist, v.tracks[i], album: v.single ? null : v.title);
+      if (l == null || l.isEmpty) {
+        faltan.add(v.tracks[i]);
+        continue;
+      }
+      final esLrc = l.hasSynced;
+      final texto = esLrc
+          ? l.synced.map((e) {
+              final m = e.at.inMilliseconds;
+              final mm = (m ~/ 60000).toString().padLeft(2, '0');
+              final ss = ((m % 60000) / 1000).toStringAsFixed(2).padLeft(5, '0');
+              return '[$mm:$ss] ${e.text}';
+            }).join('\n')
+          : l.plain;
+      try {
+        final ok = await aj.client.putBytes([...aj.dir, 'Letras'], '$stem.${esLrc ? 'lrc' : 'txt'}',
+            Uint8List.fromList(utf8.encode(texto)), type: 'text/plain');
+        if (ok) {
+          guardadas++;
+          esLrc ? sync++ : txt++;
+        } else {
+          faltan.add(v.tracks[i]);
+        }
+      } catch (_) {
+        faltan.add(v.tracks[i]);
+      }
+    }
+    final arch = Map<String, dynamic>.from((_j['archivos'] as Map?) ?? const {});
+    arch['letras'] = {'sincronizadas': sync, 'texto': txt};
+    _j['archivos'] = arch;
+    try {
+      await aj.save({'archivos': arch});
+    } catch (_) {}
+    if (mounted) setState(() => _sinLetra = faltan);
+    return guardadas;
   }
 
   /// Pegar o subir la letra de un tema (formato .md de una IA, .lrc o texto) y guardarla al instante.
@@ -359,7 +426,7 @@ class _InfoScreenState extends State<InfoScreen> {
                     for (final f in falta)
                       ActionChip(
                         avatar: const Icon(Icons.close, color: Colors.redAccent, size: 16),
-                        label: Text('Falta: $f'),
+                        label: Text(f == 'letras' && _sinLetra.isNotEmpty ? 'Faltan letras: ${_sinLetra.take(4).join(', ')}${_sinLetra.length > 4 ? ' y ${_sinLetra.length - 4} más' : ''}' : 'Falta: $f'),
                         onPressed: () {
                           final ctx = _keys[f]?.currentContext;
                           if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 300), alignment: .1);
