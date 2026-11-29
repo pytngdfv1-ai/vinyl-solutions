@@ -1,5 +1,13 @@
 [
  {
+  "v": "2.6",
+  "titulo": "La lupa busca también en Discografías",
+  "agrega": [
+   "El buscador general (lupa) ahora incluye una sección «En discografías»: discos y temas de las discografías de tus artistas, con ✓ si ya los tienes o ✗ si te faltan; al tocar abre Discografías"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.5",
   "titulo": "Pegar o subir datos",
   "agrega": [
