@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/album_json.dart';
+import '../data/completados.dart';
 import '../data/disc_lookup.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
@@ -31,6 +32,7 @@ Future<void> completarDisco(BuildContext context, VinylStore store, Vinyl v) asy
       ok = false;
     }
   }
+  if (ok) await Completados.add(v.artist, v.title, ch, d.sources, aj != null);
   if (ok && ch['año'] != null) await store.setMeta(v.id, year: ch['año'] as int);
   final txt = ch.entries.map((e) => '${e.key}: ${e.value is List ? (e.value as List).join(", ") : e.value}').join(' · ');
   msg.showSnackBar(SnackBar(

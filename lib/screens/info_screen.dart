@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/album_json.dart';
+import '../data/completados.dart';
 import '../data/disc_lookup.dart';
 import '../data/lyrics.dart';
 import '../data/vinyl_store.dart';
@@ -110,22 +111,27 @@ class _InfoScreenState extends State<InfoScreen> {
       if (mounted) setState(() => _step = s);
     });
     var n = 0;
+    final lleno = <String, dynamic>{};
     if (_ctl['año']!.text.trim().isEmpty && d.year != null) {
       _ctl['año']!.text = '${d.year}';
+      lleno['año'] = d.year;
       n++;
     }
     if (_ctl['sello']!.text.trim().isEmpty && (d.label ?? '').isNotEmpty) {
       _ctl['sello']!.text = d.label!;
+      lleno['sello'] = d.label;
       n++;
     }
     if (_ctl['generos']!.text.trim().isEmpty && d.genres.isNotEmpty) {
       _ctl['generos']!.text = d.genres.join(', ');
+      lleno['generos'] = d.genres;
       n++;
     }
     if (!mounted) return;
     setState(() => _completing = false);
     if (n > 0) {
       await _save();
+      await Completados.add(artist, album, lleno, d.sources, true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Completado ($n): ${d.sources.join(', ')}')));
       }
