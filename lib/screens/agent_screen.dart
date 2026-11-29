@@ -14,6 +14,7 @@ import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
 import 'info_screen.dart';
 import 'mal_ubicados_screen.dart';
+import 'sin_audio_screen.dart';
 
 /// Todo lo del agente de la nube: resumen, pendientes, duplicados, historial, tareas y ejecutar.
 class AgentScreen extends StatefulWidget {
@@ -299,11 +300,18 @@ class _AgentScreenState extends State<AgentScreen> {
     final d = (_estado['duplicados'] as Map?)?.cast<String, dynamic>() ?? {};
     final top = Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: FilledButton.tonalIcon(
-        icon: const Icon(Icons.delete_sweep_outlined),
-        label: const Text('Mal ubicados: borrar varios'),
-        onPressed: _acc == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => MalUbicadosScreen(acc: _acc!))),
-      ),
+      child: Wrap(spacing: 8, children: [
+        FilledButton.tonalIcon(
+          icon: const Icon(Icons.delete_sweep_outlined),
+          label: const Text('Mal ubicados: borrar varios'),
+          onPressed: _acc == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => MalUbicadosScreen(acc: _acc!))),
+        ),
+        FilledButton.tonalIcon(
+          icon: const Icon(Icons.folder_off_outlined),
+          label: const Text('Carpetas sin audio'),
+          onPressed: _acc == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => SinAudioScreen(acc: _acc!))),
+        ),
+      ]),
     );
     if (d.isEmpty) return ListView(children: [top, const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Nada por revisar.')))]);
     return ListView(children: [

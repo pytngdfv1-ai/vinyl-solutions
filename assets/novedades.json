@@ -1,5 +1,14 @@
 [
  {
+  "v": "2.1",
+  "titulo": "Carpetas sin audio",
+  "agrega": [
+   "Agente → Duplicados → «Carpetas sin audio»: lista las carpetas de artista o disco que tienen portadas o fichas pero ninguna música; se comprueban de nuevo cada vez que abres la lista y las ya corregidas salen solas",
+   "El agente genera la lista en _agente/sin_audio.json"
+  ],
+  "quita": []
+ },
+ {
   "v": "2.0",
   "titulo": "Ver carpeta cuando un tema no suena",
   "agrega": [
