@@ -1,5 +1,16 @@
 [
  {
+  "v": "3.2",
+  "titulo": "Instrumentales y letras de varios temas",
+  "agrega": [
+   "Temas instrumentales: se detectan por el título o se marcan con el piano; no cuentan como «faltan letras»",
+   "«Pegar letras de varios temas»: un solo .md o texto con el título de cada tema como encabezado",
+   "Aviso en la ficha cuando los nombres de los temas llevan el artista",
+   "Agentes: reintento flexible de artistas sin discografía (2 Minutos) y renombrado confirmado de temas"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.1",
   "titulo": "Dudas de los agentes y campo Álbum",
   "agrega": [
