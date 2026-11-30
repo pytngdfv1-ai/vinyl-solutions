@@ -1,5 +1,17 @@
 [
  {
+  "v": "3.5",
+  "titulo": "Preguntar a Gemini",
+  "agrega": [
+   "Información del disco → «Preguntar a Gemini (datos)»: copia la pregunta con lo que falta y abre Gemini; al volver, ofrece pegar la respuesta y guarda los datos",
+   "En cada tema, botón ✨: pregunta la letra a Gemini y al volver la guarda en la nube",
+   "Al guardar, los avisos «falta año/género/letras» se actualizan"
+  ],
+  "quita": [
+   "Botón «Herramienta Gemini (datos y letras)»"
+  ]
+ },
+ {
   "v": "3.4",
   "titulo": "Letras más legibles",
   "agrega": [
