@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/album_json.dart';
 import '../data/completados.dart';
@@ -27,7 +28,9 @@ class InfoScreen extends StatefulWidget {
   State<InfoScreen> createState() => _InfoScreenState();
 }
 
-class _InfoScreenState extends State<InfoScreen> {
+class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
+  String? _espera; // 'datos' o 'letra:<i>' mientras se espera la respuesta de Gemini
+  String _portaAntes = '';
   static const _fields = <(String, String)>[
     ('titulo', 'Título'),
     ('album', 'Álbum al que pertenece'),
@@ -53,6 +56,7 @@ class _InfoScreenState extends State<InfoScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     for (final f in _fields) {
       _ctl[f.$1] = TextEditingController()..addListener(() => _dirty = true);
       _nodes[f.$1] = FocusNode();
@@ -65,6 +69,7 @@ class _InfoScreenState extends State<InfoScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final c in _ctl.values) {
       c.dispose();
     }
@@ -168,8 +173,8 @@ class _InfoScreenState extends State<InfoScreen> {
   }
 
   /// Pegar o subir un resumen de datos (de cualquier IA): vista previa y se aplica al instante.
-  Future<void> _pegar() async {
-    final r = await pegarDatosDialog(context, {for (final k in _ctl.keys) k: _ctl[k]!.text.trim()});
+  Future<void> _pegar({String inicial = ''}) async {
+    final r = await pegarDatosDialog(context, {for (final k in _ctl.keys) k: _ctl[k]!.text.trim()}, inicial: inicial);
     if (r == null || r.isEmpty) return;
     final lleno = <String, dynamic>{};
     if (r.containsKey('album') && !v.single) r['titulo'] = r.remove('album')!;
@@ -225,6 +230,49 @@ class _InfoScreenState extends State<InfoScreen> {
     if (!_todoInstr && (_sinLetra.isNotEmpty || (l != null && ((l['sincronizadas'] ?? 0) as num) + ((l['texto'] ?? 0) as num) == 0))) out.add('letras');
     return out;
   }
+
+  static const _gemini = 'https://share.gemini.google/iSkcx8BWJlJG';
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState st) {
+    if (st != AppLifecycleState.resumed || _espera == null) return;
+    final e = _espera!;
+    _espera = null;
+    Future<void>(() async {
+      final clip = (await Clipboard.getData('text/plain'))?.text ?? '';
+      if (!mounted || clip.trim().length < 5 || clip == _portaAntes) return;
+      if (e == 'datos') {
+        if (parseResumen(clip).isEmpty) return;
+        await _pegar(inicial: clip);
+      } else if (e.startsWith('letra:')) {
+        await _pegarLetra(int.parse(e.substring(6)), inicial: clip);
+      }
+    });
+  }
+
+  Future<void> _preguntarGemini(String pregunta, String espera) async {
+    _portaAntes = pregunta;
+    _espera = espera;
+    await Clipboard.setData(ClipboardData(text: pregunta));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pregunta copiada: pégala en Gemini, copia su respuesta y vuelve aquí')));
+    }
+    await launchUrl(Uri.parse(_gemini), mode: LaunchMode.externalApplication);
+  }
+
+  void _preguntarDatos() {
+    final art = _ctl['artista']!.text.trim();
+    final alb = _ctl['titulo']!.text.trim();
+    final f = _falta.where((x) => ['año', 'sello', 'generos'].contains(x)).toList();
+    final que = f.isEmpty ? 'año, sello, géneros y país' : f.map((x) => x == 'generos' ? 'géneros' : x).join(', ');
+    _preguntarGemini(
+        'Datos de ${v.single ? 'el tema' : 'el disco'} «$alb» de $art. Necesito: $que. '
+        'Responde con un bloque «Resumen listo para copiar» con líneas «Campo: valor» (Artista, ${v.single ? 'Tema, Álbum' : 'Álbum'}, Año, Sello, Géneros, País).',
+        'datos');
+  }
+
+  void _preguntarLetra(int i) => _preguntarGemini(
+      'Letra completa del tema «${v.tracks[i]}» de ${v.artist}${v.single ? '' : ' (álbum ${v.title})'}. Responde solo con la letra, sin comentarios.', 'letra:$i');
 
   static final _instrRe = RegExp(r'instrumental|karaoke', caseSensitive: false);
   Set<String> get _instr => {for (final x in ((_j['instrumentales'] as List?) ?? const [])) '$x'.toLowerCase()};
@@ -412,8 +460,8 @@ class _InfoScreenState extends State<InfoScreen> {
   }
 
   /// Pegar o subir la letra de un tema (formato .md de una IA, .lrc o texto) y guardarla al instante.
-  Future<void> _pegarLetra(int i) async {
-    final ctl = TextEditingController();
+  Future<void> _pegarLetra(int i, {String inicial = ''}) async {
+    final ctl = TextEditingController(text: inicial);
     final title = v.tracks[i];
     final ok = await showDialog<bool>(
       context: context,
@@ -559,9 +607,9 @@ class _InfoScreenState extends State<InfoScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
-                  onPressed: () => launchUrl(Uri.parse('https://share.gemini.google/iSkcx8BWJlJG'), mode: LaunchMode.externalApplication),
+                  onPressed: _preguntarDatos,
                   icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Herramienta Gemini (datos y letras)'),
+                  label: const Text('Preguntar a Gemini (datos)'),
                 ),
               ),
               if (_aj != null)
@@ -627,6 +675,11 @@ class _InfoScreenState extends State<InfoScreen> {
                       tooltip: _esInstr(i) ? 'Quitar marca instrumental' : 'Marcar como instrumental',
                       icon: Icon(Icons.piano, color: _esInstr(i) ? Colors.greenAccent : null),
                       onPressed: _instrRe.hasMatch(v.tracks[i]) ? null : () => _marcarInstr(i),
+                    ),
+                    IconButton(
+                      tooltip: 'Preguntar la letra a Gemini',
+                      icon: const Icon(Icons.auto_awesome),
+                      onPressed: () => _preguntarLetra(i),
                     ),
                     IconButton(
                       tooltip: 'Pegar o subir letra',
