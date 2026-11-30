@@ -1,5 +1,13 @@
 [
  {
+  "v": "3.3",
+  "titulo": "Buscar portada en línea",
+  "agrega": [
+   "Información del disco sin portada → «Buscar portada en línea»: muestra opciones de iTunes, Deezer y Cover Art Archive y guarda la elegida en la nube"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.2",
   "titulo": "Instrumentales y letras de varios temas",
   "agrega": [
