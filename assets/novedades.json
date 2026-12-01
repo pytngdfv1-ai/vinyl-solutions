@@ -1,5 +1,13 @@
 [
  {
+  "v": "3.8",
+  "titulo": "Pedir revisión a los agentes",
+  "agrega": [
+   "Ajustes → Nubes: botón «Pedir revisión a los agentes», al lado de «Sincronizar todas», para que revisen los discos (nombres, orden, fichas) en su próxima pasada"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.7",
   "titulo": "Lista de temas al día",
   "agrega": [
