@@ -109,9 +109,9 @@ class _DudasScreenState extends State<DudasScreen> {
 
   void _copiar() {
     final l = (_sel.isEmpty ? _items : _elegidas);
-    final b = StringBuffer('Ayúdame a resolver estas dudas de los agentes de Mi Biblioteca. Dime qué valor es el correcto para cada una:\n\n');
+    final b = StringBuffer('Ayúdame a resolver estas dudas de los agentes de Mi Biblioteca. Decide el valor correcto de cada una y déjalo cargado en el repo de los agentes (agent/respuestas_claude.json, con el id y la acción aceptar/manual/descartar):\n\n');
     for (final it in l) {
-      b.writeln('• ${it['artista']} – ${it['album']} (${it['campo']}): ' +
+      b.writeln('• [id: ${it['id']}] ${it['artista']} – ${it['album']} (${it['campo']}): ' +
           ((it['opciones'] as List?) ?? const []).map((o) => '${(o as Map)['fuente']}: ${o['valor']}').join(' | '));
     }
     Clipboard.setData(ClipboardData(text: b.toString()));

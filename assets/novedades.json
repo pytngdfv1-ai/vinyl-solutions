@@ -1,5 +1,13 @@
 [
  {
+  "v": "3.6",
+  "titulo": "Dudas: consultar a Claude",
+  "agrega": [
+   "«Consultar a Claude» en Dudas copia la lista con el identificador de cada duda; Claude la resuelve y el agente aplica las correcciones solo"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.5",
   "titulo": "Preguntar a Gemini",
   "agrega": [
