@@ -1,5 +1,13 @@
 [
  {
+  "v": "3.7",
+  "titulo": "Lista de temas al día",
+  "agrega": [
+   "Si los agentes renumeran o reordenan los temas de un disco, la lista usa los nombres y el orden nuevos aunque antes los hubieras editado a mano"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.6",
   "titulo": "Dudas: consultar a Claude",
   "agrega": [
