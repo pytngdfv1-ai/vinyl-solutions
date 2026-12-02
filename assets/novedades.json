@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.1",
+  "titulo": "Imágenes de Discogs: casete, vinilo y CD",
+  "agrega": [
+   "El agente baja de Discogs todas las imágenes de las ediciones en casete, vinilo y CD; en Información aparecen por edición y tú eliges cuál es cada una (frente, contraportada, interior, etiqueta) y puedes usarla como portada o contraportada"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.0",
   "titulo": "Pedido al agente desde cada disco",
   "agrega": [

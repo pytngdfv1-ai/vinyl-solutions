@@ -280,20 +280,86 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
 
   bool _portadaNueva = false;
   Uint8List? _portadaBytes;
-  List<Uint8List> _casete = [];
+  // Imágenes de Discogs por edición: carpeta (Casete / Vinilo / CD) -> [(archivo, bytes)] y su clasificación (roles.json).
+  final Map<String, List<(String, Uint8List)>> _discogs = {};
+  final Map<String, Map<String, String>> _roles = {};
+  static const _rolesOpc = ['Frente', 'Contraportada', 'Interior', 'Etiqueta', 'Otro'];
 
   Future<void> _cargarCasete() async {
     final aj = _aj;
     if (aj == null) return;
+    for (final c in ['Casete', 'Vinilo', 'CD']) {
+      try {
+        final l = await aj.client.browse([...aj.dir, c]);
+        final nombres = l.where((e) => !e.isDir && e.name.toLowerCase().endsWith('.jpg')).map((e) => e.name).toList()..sort();
+        if (nombres.isEmpty) continue;
+        final imgs = <(String, Uint8List)>[];
+        for (final n in nombres) {
+          imgs.add((n, await fetchBytes(KoofrSettings.tag(aj.client.urlOf([...aj.dir, c, n]), aj.account.id))));
+        }
+        var roles = <String, String>{};
+        try {
+          final raw = utf8.decode(await fetchBytes(KoofrSettings.tag(aj.client.urlOf([...aj.dir, c, 'roles.json']), aj.account.id)));
+          roles = {for (final e in (jsonDecode(raw) as Map).entries) '${e.key}': '${e.value}'};
+        } catch (_) {}
+        _discogs[c] = imgs;
+        _roles[c] = roles;
+        if (mounted) setState(() {});
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _clasificar(String carpeta, String archivo, Uint8List bytes) async {
+    final aj = _aj;
+    if (aj == null) return;
+    final r = await showDialog<String>(
+      context: context,
+      builder: (dc) => AlertDialog(
+        title: Text('$carpeta · ¿qué imagen es?'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Image.memory(bytes, height: 260),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, children: [
+              for (final o in _rolesOpc) ActionChip(label: Text(o), onPressed: () => Navigator.pop(dc, o)),
+            ]),
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dc), child: const Text('Cancelar'))],
+      ),
+    );
+    if (r == null) return;
+    final roles = {...?_roles[carpeta], archivo: r};
+    _roles[carpeta] = roles;
+    var msg = 'Marcada como $r';
     try {
-      final l = await aj.client.browse([...aj.dir, 'Casete']);
-      final nombres = l.where((e) => !e.isDir && e.name.toLowerCase().endsWith('.jpg')).map((e) => e.name).toList()..sort();
-      final imgs = <Uint8List>[];
-      for (final n in nombres) {
-        imgs.add(await fetchBytes(KoofrSettings.tag(aj.client.urlOf([...aj.dir, 'Casete', n]), aj.account.id)));
+      await aj.client.putBytes([...aj.dir, carpeta], 'roles.json', Uint8List.fromList(utf8.encode(jsonEncode(roles))), type: 'application/json');
+      if (r == 'Frente' || r == 'Contraportada') {
+        final usar = mounted
+            ? await showDialog<bool>(
+                context: context,
+                builder: (dc) => AlertDialog(
+                  title: Text(r == 'Frente' ? '¿Usar como portada del disco?' : '¿Usar como contraportada del disco?'),
+                  content: const Text('Se guarda en la carpeta del álbum con ese nombre (si ya hay una, se reemplaza).'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dc, false), child: const Text('No')),
+                    FilledButton(onPressed: () => Navigator.pop(dc, true), child: const Text('Sí')),
+                  ],
+                ),
+              )
+            : false;
+        if (usar == true) {
+          final ok = await aj.client.putBytes(aj.dir, r == 'Frente' ? 'Portada.jpg' : 'Contraportada.jpg', bytes, type: 'image/jpeg');
+          msg = ok ? 'Guardada como ${r == 'Frente' ? 'portada' : 'contraportada'}. Sincroniza para verla.' : 'No se pudo guardar';
+        }
       }
-      if (mounted) setState(() => _casete = imgs);
-    } catch (_) {}
+    } catch (_) {
+      msg = 'No se pudo guardar la clasificación';
+    }
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
   }
 
   Future<void> _buscarPortada() async {
@@ -666,19 +732,22 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
               Center(key: _keys['portada'], child: SizedBox(width: 180, height: 180, child: _portadaBytes != null ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(_portadaBytes!, fit: BoxFit.cover)) : CoverArt(vinyl: v, radius: 8))),
               if (_aj != null && v.coverUrl == null && !_portadaNueva)
                 Center(child: TextButton.icon(onPressed: _buscarPortada, icon: const Icon(Icons.image_search), label: const Text('Buscar portada en línea'))),
-              if (_casete.isNotEmpty) ...[
+              for (final e in _discogs.entries) ...[
                 const SizedBox(height: 10),
-                const Text('CASETE (Discogs)', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                Text('${e.key.toUpperCase()} (Discogs) · toca una imagen para decir cuál es', style: const TextStyle(color: Colors.white60, fontSize: 12)),
                 const SizedBox(height: 6),
                 SizedBox(
-                  height: 150,
+                  height: 170,
                   child: ListView(scrollDirection: Axis.horizontal, children: [
-                    for (final b in _casete)
+                    for (final (n, b) in e.value)
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: InkWell(
-                          onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(child: InteractiveViewer(child: Image.memory(b)))),
-                          child: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(b, fit: BoxFit.cover)),
+                          onTap: () => _clasificar(e.key, n, b),
+                          child: Column(children: [
+                            Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(b, fit: BoxFit.cover))),
+                            Text(_roles[e.key]?[n] ?? 'Sin clasificar', style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                          ]),
                         ),
                       ),
                   ]),
