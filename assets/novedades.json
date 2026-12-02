@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.3",
+  "titulo": "Pedidos en texto a los agentes",
+  "agrega": [
+   "Centro de agentes › Pedidos: escribe lo que necesitas; el agente cumple lo que reconoce en su próxima corrida y el resto queda para Claude. Ves el estado de cada pedido"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.2",
   "titulo": "Pedidos al agente: arreglo",
   "agrega": [

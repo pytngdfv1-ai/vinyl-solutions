@@ -51,4 +51,21 @@ class AgentRequest {
         ? 'Pedido enviado (${items.length} en cola). El agente lo atiende primero en su próxima corrida; luego sincroniza.'
         : 'No se pudo guardar el pedido en la nube. Revisa que la nube esté conectada y vuelve a intentar.';
   }
+
+  /// Pedido en texto libre: se agrega a _agente/ordenes_texto.json (sin pisar los anteriores).
+  static Future<List<Map<String, dynamic>>> ordenesTexto() async {
+    final prev = await AgentFiles.readJson('ordenes_texto.json');
+    return ((prev?['items'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  static Future<bool> pedirTexto(String texto) async {
+    final items = await ordenesTexto();
+    items.add({
+      'id': DateTime.now().millisecondsSinceEpoch.toString(),
+      'texto': texto.trim(),
+      'fecha': DateTime.now().toUtc().toIso8601String(),
+      'estado': 'pendiente',
+    });
+    return AgentFiles.writeBytes('ordenes_texto.json', Uint8List.fromList(utf8.encode(jsonEncode({'items': items}))));
+  }
 }
