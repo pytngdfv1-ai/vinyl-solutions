@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.2",
+  "titulo": "Pedidos al agente: arreglo",
+  "agrega": [
+   "«Enviar pedido al agente» y las respuestas de Dudas se guardan en la carpeta del agente aunque se llame Musica o Música (antes daba «Sin conexión»)"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.1",
   "titulo": "Imágenes de Discogs: casete, vinilo y CD",
   "agrega": [
