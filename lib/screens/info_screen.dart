@@ -3,12 +3,15 @@ import 'package:flutter/services.dart';
 
 import '../data/album_json.dart';
 import '../data/completados.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'pegar_datos_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/disc_lookup.dart';
+import '../data/fetch_bytes.dart';
+import 'package:http/http.dart' as http;
 import '../data/lyrics.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
@@ -84,6 +87,7 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
   Future<void> _load() async {
     final j = await _aj?.read() ?? <String, dynamic>{};
     _j = j;
+    unawaited(_cargarCasete());
     _ctl['titulo']!.text = _asText(j['titulo']).isEmpty ? v.title : _asText(j['titulo']);
     _ctl['artista']!.text = _asText(j['artista']).isEmpty ? v.artist : _asText(j['artista']);
     _ctl['año']!.text = _asText(j['año']).isEmpty ? (v.year > 0 ? '${v.year}' : '') : _asText(j['año']);
@@ -225,7 +229,7 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
     for (final k in ['año', 'sello', 'generos']) {
       if (_ctl[k]!.text.trim().isEmpty) out.add(k);
     }
-    if (v.coverUrl == null) out.add('portada');
+    if (v.coverUrl == null && !_portadaNueva) out.add('portada');
     final l = (_j['archivos'] as Map?)?['letras'] as Map?;
     if (!_todoInstr && (_sinLetra.isNotEmpty || (l != null && ((l['sincronizadas'] ?? 0) as num) + ((l['texto'] ?? 0) as num) == 0))) out.add('letras');
     return out;
@@ -273,6 +277,80 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
 
   void _preguntarLetra(int i) => _preguntarGemini(
       'Letra completa del tema «${v.tracks[i]}» de ${v.artist}${v.single ? '' : ' (álbum ${v.title})'}. Responde solo con la letra, sin comentarios.', 'letra:$i');
+
+  bool _portadaNueva = false;
+  Uint8List? _portadaBytes;
+  List<Uint8List> _casete = [];
+
+  Future<void> _cargarCasete() async {
+    final aj = _aj;
+    if (aj == null) return;
+    try {
+      final l = await aj.client.browse([...aj.dir, 'Casete']);
+      final nombres = l.where((e) => !e.isDir && e.name.toLowerCase().endsWith('.jpg')).map((e) => e.name).toList()..sort();
+      final imgs = <Uint8List>[];
+      for (final n in nombres) {
+        imgs.add(await fetchBytes(KoofrSettings.tag(aj.client.urlOf([...aj.dir, 'Casete', n]), aj.account.id)));
+      }
+      if (mounted) setState(() => _casete = imgs);
+    } catch (_) {}
+  }
+
+  Future<void> _buscarPortada() async {
+    final aj = _aj;
+    if (aj == null) return;
+    final cands = await showDialog<List<Map<String, String>>>(
+      context: context,
+      builder: (dc) => FutureBuilder<List<Map<String, String>>>(
+        future: DiscLookup.coverCandidates(_ctl['artista']!.text.trim(), _ctl['titulo']!.text.trim()),
+        builder: (dc, snap) => AlertDialog(
+          title: const Text('Elige la portada'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: !snap.hasData
+                ? const SizedBox(height: 80, child: Center(child: CircularProgressIndicator()))
+                : snap.data!.isEmpty
+                    ? const Text('No encontré portadas en línea.')
+                    : GridView.count(
+                        shrinkWrap: true,
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        children: [
+                          for (final c in snap.data!)
+                            InkWell(
+                              onTap: () => Navigator.pop(dc, [c]),
+                              child: Column(children: [
+                                Expanded(child: Image.network(c['url']!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image))),
+                                Text(c['fuente']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                              ]),
+                            ),
+                        ],
+                      ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dc), child: const Text('Cancelar'))],
+        ),
+      ),
+    );
+    if (cands == null || cands.isEmpty) return;
+    String msg;
+    try {
+      final r = await http.get(Uri.parse(cands.first['url']!), headers: {'User-Agent': 'MiBiblioteca/2 (app)'});
+      if (r.statusCode != 200 || r.bodyBytes.length < 2000) throw Exception('descarga');
+      final ok = await aj.client.putBytes(aj.dir, 'Portada.jpg', r.bodyBytes, type: 'image/jpeg');
+      if (ok) {
+        _portadaBytes = r.bodyBytes;
+        _portadaNueva = true;
+      }
+      msg = ok ? 'Portada guardada en la nube' : 'No se pudo guardar la portada';
+    } catch (_) {
+      msg = 'No se pudo descargar la portada';
+    }
+    if (mounted) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
 
   static final _instrRe = RegExp(r'instrumental|karaoke', caseSensitive: false);
   Set<String> get _instr => {for (final x in ((_j['instrumentales'] as List?) ?? const [])) '$x'.toLowerCase()};
@@ -585,7 +663,27 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
-              Center(key: _keys['portada'], child: SizedBox(width: 180, height: 180, child: CoverArt(vinyl: v, radius: 8))),
+              Center(key: _keys['portada'], child: SizedBox(width: 180, height: 180, child: _portadaBytes != null ? ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(_portadaBytes!, fit: BoxFit.cover)) : CoverArt(vinyl: v, radius: 8))),
+              if (_aj != null && v.coverUrl == null && !_portadaNueva)
+                Center(child: TextButton.icon(onPressed: _buscarPortada, icon: const Icon(Icons.image_search), label: const Text('Buscar portada en línea'))),
+              if (_casete.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                const Text('CASETE (Discogs)', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 150,
+                  child: ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final b in _casete)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: InkWell(
+                          onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(child: InteractiveViewer(child: Image.memory(b)))),
+                          child: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.memory(b, fit: BoxFit.cover)),
+                        ),
+                      ),
+                  ]),
+                ),
+              ],
               const SizedBox(height: 14),
               if (_aj == null)
                 const Padding(

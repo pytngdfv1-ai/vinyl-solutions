@@ -1,5 +1,14 @@
 [
  {
+  "v": "3.9",
+  "titulo": "Casete de Discogs y buscar portada",
+  "agrega": [
+   "Información del disco: galería «Casete» con la carátula, el interior y la etiqueta que baja el agente desde Discogs (toca para ampliar)",
+   "«Buscar portada en línea» ahora sí aparece en los discos sin portada (iTunes, Deezer, Cover Art Archive)"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.8",
   "titulo": "Pedir revisión a los agentes",
   "agrega": [
