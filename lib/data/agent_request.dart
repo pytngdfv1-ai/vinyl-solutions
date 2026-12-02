@@ -2,6 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'dart:typed_data';
+
+import '../models/vinyl.dart';
+import 'album_json.dart';
+import 'fetch_bytes.dart';
 import 'koofr_settings.dart';
 
 /// Pide a los agentes una corrida de revisión (deja _agente/orden.json; el agente lo toma en su próxima pasada).
@@ -25,6 +30,29 @@ class AgentRequest {
         }
       }
       return 'No se pudo guardar el pedido.';
+    } catch (_) {
+      return 'Sin conexión.';
+    }
+  }
+
+  /// Pedido de un disco o tema suelto: lo agrega a _agente/prioridad.json (sin pisar los anteriores).
+  static Future<String> pedirDisco(Vinyl v) async {
+    final aj = AlbumJson.of(v);
+    if (aj == null) return 'Este disco no está en la nube.';
+    final ruta = aj.dir.join('/');
+    try {
+      var items = <dynamic>[];
+      try {
+        final raw = utf8.decode(await fetchBytes(KoofrSettings.tag(aj.client.urlOf(['_agente', 'prioridad.json']), aj.account.id)));
+        items = (jsonDecode(raw) as Map)['items'] as List? ?? <dynamic>[];
+      } catch (_) {}
+      if (items.any((e) => (e as Map)['ruta'] == ruta)) return 'Ya estaba pedido: el agente lo atiende primero en su próxima corrida.';
+      items.add({'ruta': ruta, 'pedido': DateTime.now().toUtc().toIso8601String()});
+      final ok = await aj.client.putBytes(['_agente'], 'prioridad.json', Uint8List.fromList(utf8.encode(jsonEncode({'items': items}))),
+          type: 'application/json');
+      return ok
+          ? 'Pedido enviado (${items.length} en cola). El agente lo atiende primero en su próxima corrida; luego sincroniza.'
+          : 'No se pudo enviar el pedido.';
     } catch (_) {
       return 'Sin conexión.';
     }

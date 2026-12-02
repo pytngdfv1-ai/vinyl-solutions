@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.0",
+  "titulo": "Pedido al agente desde cada disco",
+  "agrega": [
+   "Mantén apretado un disco o cassette → «Enviar pedido al agente»: en su próxima corrida lo atiende primero (ordena, renombra, numera y completa datos) y lo saca de Pendientes si queda completo. Puedes pedir varios: se suman sin pisarse"
+  ],
+  "quita": []
+ },
+ {
   "v": "3.9",
   "titulo": "Casete de Discogs y buscar portada",
   "agrega": [
