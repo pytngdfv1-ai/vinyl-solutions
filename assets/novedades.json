@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.6",
+  "titulo": "Duplicados: protección",
+  "agrega": [
+   "Al quitar un duplicado, la app ya no toca una copia que comparta carpeta con la que se conserva (podía borrar también la buena)"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.5",
   "titulo": "Gemini: enlace nuevo",
   "agrega": [
