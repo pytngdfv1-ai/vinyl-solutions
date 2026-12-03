@@ -235,7 +235,7 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
     return out;
   }
 
-  static const _gemini = 'https://share.gemini.google/iSkcx8BWJlJG';
+  static const _gemini = 'https://share.gemini.google/E3nsv8rdzhnU';
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {

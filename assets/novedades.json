@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.5",
+  "titulo": "Gemini: enlace nuevo",
+  "agrega": [
+   "«Preguntar a Gemini» abre la herramienta nueva"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.4",
   "titulo": "Letras: nueva fuente",
   "agrega": [
