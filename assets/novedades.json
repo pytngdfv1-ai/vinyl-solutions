@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.4",
+  "titulo": "Letras: nueva fuente",
+  "agrega": [
+   "letras.com como segunda fuente de letras (en la app y en los agentes) cuando LRCLIB no tiene el tema"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.3",
   "titulo": "Pedidos en texto a los agentes",
   "agrega": [
