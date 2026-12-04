@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.8",
+  "titulo": "Zoom al entrar y salir",
+  "agrega": [
+   "Al tocar un icono, la pantalla hace zoom desde ese punto; al volver, zoom inverso. No aplica a las herramientas del menú de ajustes"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.7",
   "titulo": "Letras pegadas",
   "agrega": [
