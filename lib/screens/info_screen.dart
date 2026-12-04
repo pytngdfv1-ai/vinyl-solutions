@@ -658,7 +658,22 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
             Uint8List.fromList(utf8.encode(texto)), type: 'text/plain');
       } catch (_) {}
     }
+    // La letra ya existe: se quita de «faltan» y se actualiza el recuento en album.json.
+    final arch = Map<String, dynamic>.from((_j['archivos'] as Map?) ?? const {});
+    final lt = Map<String, dynamic>.from((arch['letras'] as Map?) ?? const {});
+    final k = esLrc ? 'sincronizadas' : 'texto';
+    lt[k] = ((lt[k] ?? 0) as num).toInt() + 1;
+    final fl = List<String>.from(((lt['faltan'] as List?) ?? const []).map((e) => '$e'))..remove(title);
+    lt['faltan'] = fl;
+    arch['letras'] = lt;
+    _j['archivos'] = arch;
+    if (_aj != null) {
+      try {
+        await _aj!.save({'archivos': arch});
+      } catch (_) {}
+    }
     if (mounted) {
+      setState(() => _sinLetra = _sinLetra.where((x) => x != title).toList());
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(nube ? 'Letra guardada en la app y en la nube' : 'Letra guardada en la app')));
     }
   }
