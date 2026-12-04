@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.7",
+  "titulo": "Letras pegadas",
+  "agrega": [
+   "Al pegar una letra, «Falta: letras» desaparece al instante y la ficha en la nube se actualiza"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.6",
   "titulo": "Duplicados: protección",
   "agrega": [
