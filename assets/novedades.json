@@ -1,5 +1,15 @@
 [
  {
+  "v": "4.9",
+  "titulo": "CDs",
+  "agrega": [
+   "Reproductor CD: el disco gira con tu portada, con rayas estroboscópicas, reflejos y pantalla LCD",
+   "Biblioteca de CDs: galería de cajas en acordeón por idioma y tipo (álbumes y sueltos)",
+   "Icono plano de CD (provisional)"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.8",
   "titulo": "Zoom al entrar y salir",
   "agrega": [
