@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.10",
+  "titulo": "Disco original en el reproductor CD",
+  "agrega": [
+   "El reproductor CD usa la etiqueta original del disco (Sello.jpg que dejan los agentes) y, si no hay, la portada"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.9",
   "titulo": "CDs",
   "agrega": [

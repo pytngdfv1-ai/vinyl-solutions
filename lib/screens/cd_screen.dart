@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../audio/player_service.dart';
 import '../models/vinyl.dart';
+import '../models/vinyl_extras.dart';
 import '../widgets/cover_art.dart';
 import 'play_error.dart';
 
@@ -269,7 +270,9 @@ class _Disc extends StatelessWidget {
               width: size,
               height: size,
               child: Stack(fit: StackFit.expand, children: [
-                CoverArt(vinyl: vinyl, radius: 0),
+                vinyl.labelUrl != null
+                    ? buildCoverImage(vinyl.labelUrl!, cacheWidth: 800, fallback: CoverArt(vinyl: vinyl, radius: 0))
+                    : CoverArt(vinyl: vinyl, radius: 0),
                 CustomPaint(painter: _StrobePainter()),
               ]),
             ),
