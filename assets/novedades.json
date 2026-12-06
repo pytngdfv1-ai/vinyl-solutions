@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.16",
+    "titulo": "Zoom del CD sin desvanecer",
+    "agrega": [
+      "Expulsar: el disco se amplía hasta salir por completo y queda el mecanismo vacío; Cargar: la inversa"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.15",
     "titulo": "Animación del disco en el reproductor CD",
     "agrega": [

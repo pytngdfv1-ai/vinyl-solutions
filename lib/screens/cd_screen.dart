@@ -181,13 +181,12 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
                           CustomPaint(size: Size.infinite, painter: _Mechanism()),
                           IgnorePointer(
                             child: AnimatedScale(
-                              scale: _loaded ? 1 : 1.9,
-                              duration: const Duration(milliseconds: 450),
+                              scale: _loaded ? 1 : 5,
+                              duration: const Duration(milliseconds: 650),
                               curve: _loaded ? Curves.easeOutCubic : Curves.easeInCubic,
                               child: AnimatedOpacity(
-                                opacity: _loaded ? 1 : 0,
-                                duration: const Duration(milliseconds: 450),
-                                curve: _loaded ? Curves.easeOut : Curves.easeIn,
+                                opacity: 1,
+                                duration: Duration.zero,
                                 child: FractionallySizedBox(
                                   widthFactor: .86,
                                   heightFactor: .86,
