@@ -35,6 +35,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
   static const _maxVel = 2 * math.pi * 2.2; // ≈ 2,2 vueltas por segundo
   bool _shuffle = false;
   bool _repeat = false;
+  bool _loaded = true;
 
   Vinyl get v => widget.vinyl;
   bool get _playing => _ps.player.playing && _ps.nowPlaying.value?.id == v.id;
@@ -97,6 +98,9 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
     final dur = _ps.player.duration ?? Duration.zero;
     final prog = dur.inMilliseconds > 0 ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0) : 0.0;
     const gold = Color(0xFFE0B94A), cream = Color(0xFFEFE6D0), mute = Color(0xFFBDB39A);
+    final secs = pos.inSeconds;
+    final lcd = '${idx + 1}'.padLeft(2, '0');
+    final tm = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
     return Scaffold(
       backgroundColor: const Color(0xFF0B0C0D),
       appBar: AppBar(
@@ -106,104 +110,299 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
       ),
       body: SafeArea(
         child: LayoutBuilder(builder: (context, c) {
-          final disc = math.min(c.maxWidth - 60, c.maxHeight * .44).clamp(180.0, 340.0);
-          return Column(children: [
-            const SizedBox(height: 8),
-            SizedBox(
-              height: disc + 30,
-              child: Center(
-                child: Stack(alignment: Alignment.center, children: [
-                  Positioned(
-                    bottom: 0,
-                    child: Container(
-                      width: disc * 1.02,
-                      height: 26,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.rectangle,
-                        borderRadius: BorderRadius.all(Radius.elliptical(200, 20)),
-                        gradient: RadialGradient(colors: [Color(0xCC000000), Color(0x00000000)]),
+          final pw = c.maxWidth - 32;
+          final ph = math.min(pw * 1.04, c.maxHeight * .6);
+          return SingleChildScrollView(
+            child: Column(children: [
+              const SizedBox(height: 6),
+              Container(
+                width: pw,
+                height: ph,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF39424A), Color(0xFF1B2127), Color(0xFF2E373E)]),
+                  border: Border.all(color: const Color(0xAAFFFFFF), width: 1.4),
+                  boxShadow: const [BoxShadow(color: Color(0xCC000000), blurRadius: 26, offset: Offset(0, 14))],
+                ),
+                padding: const EdgeInsets.all(9),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Stack(children: [
+                    Positioned.fill(child: CustomPaint(painter: _PcbPainter())),
+                    // Barra de LEDs verdes + POWER / PAIR.
+                    Positioned(
+                      left: 14,
+                      right: 14,
+                      top: 12,
+                      child: Row(children: [
+                        const _Silk('POWER'),
+                        const SizedBox(width: 8),
+                        Expanded(child: SizedBox(height: 10, child: CustomPaint(painter: _LedBar(_playing ? math.max(.08, prog.toDouble()) : 0)))),
+                        const SizedBox(width: 8),
+                        const _Silk('PAIR'),
+                      ]),
+                    ),
+                    // Pantalla LCD azul de 7 segmentos.
+                    Positioned(
+                      left: 14,
+                      top: 38,
+                      width: (pw - 18 - 28) * .58,
+                      height: (ph - 18) * .17,
+                      child: CustomPaint(painter: _Lcd(lcd, tm, _loaded && _playing)),
+                    ),
+                    Positioned(
+                      left: 14 + (pw - 18 - 28) * .60,
+                      right: 14,
+                      top: 38,
+                      height: (ph - 18) * .17,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, height: 1.15, color: Color(0xFFD9DEE2), fontWeight: FontWeight.w600)),
+                        Text(v.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF8FA0AC))),
+                      ]),
+                    ),
+                    // Mecanismo transparente (abajo a la izquierda) y el disco encima.
+                    Positioned(
+                      left: 10,
+                      bottom: 10,
+                      width: (pw - 18) * .80,
+                      height: (pw - 18) * .80,
+                      child: GestureDetector(
+                        onTap: () {
+                          if (!_loaded) {
+                            setState(() => _loaded = true);
+                            _ps.player.play();
+                          }
+                        },
+                        child: Stack(alignment: Alignment.center, children: [
+                          CustomPaint(size: Size.infinite, painter: _Mechanism()),
+                          AnimatedScale(
+                            scale: _loaded ? 1 : .6,
+                            duration: const Duration(milliseconds: 260),
+                            curve: Curves.easeOut,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 220),
+                              child: _loaded
+                                  ? FractionallySizedBox(
+                                      key: const ValueKey('cd'),
+                                      widthFactor: .86,
+                                      heightFactor: .86,
+                                      child: _Disc(vinyl: v, size: (pw - 18) * .80 * .86, angle: _angle),
+                                    )
+                                  : const SizedBox.shrink(key: ValueKey('vacio')),
+                            ),
+                          ),
+                        ]),
                       ),
                     ),
+                  ]),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Column(children: [
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(trackHeight: 4, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7), activeTrackColor: gold, inactiveTrackColor: const Color(0xFF2A2D30), thumbColor: cream),
+                    child: Slider(
+                      value: prog.toDouble(),
+                      onChanged: dur.inMilliseconds > 0 ? (x) => _ps.player.seek(Duration(milliseconds: (x * dur.inMilliseconds).round())) : null,
+                    ),
                   ),
-                  _Disc(vinyl: v, size: disc, angle: _angle),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text(_fmt(pos), style: const TextStyle(fontSize: 12, color: mute)),
+                      Text('-${_fmt(dur - pos < Duration.zero ? Duration.zero : dur - pos)}', style: const TextStyle(fontSize: 12, color: mute)),
+                    ]),
+                  ),
                 ]),
               ),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 24),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0E1D15),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF1F3A2B)),
-              ),
-              child: Row(children: [
-                Text((idx + 1).toString().padLeft(2, '0'),
-                    style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w300, color: Color(0xFF9FE3B0), fontFeatures: [FontFeature.tabularFigures()])),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFFC9F5D4))),
-                    const SizedBox(height: 3),
-                    Text('${v.artist}${v.year > 0 ? ' · ${v.year}' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF7FBF92))),
-                  ]),
-                ),
-                Text('TRACK\n${idx + 1} / $n', textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: Color(0xFF7FBF92), height: 1.4)),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: Column(children: [
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(trackHeight: 4, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7), activeTrackColor: gold, inactiveTrackColor: const Color(0xFF2A2D30), thumbColor: cream),
-                  child: Slider(
-                    value: prog.toDouble(),
-                    onChanged: dur.inMilliseconds > 0 ? (x) => _ps.player.seek(Duration(milliseconds: (x * dur.inMilliseconds).round())) : null,
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _RoundBtn(icon: Icons.skip_previous_rounded, label: 'Tema anterior', size: 56, onTap: () => _go(-1)),
+                const SizedBox(width: 26),
+                Semantics(
+                  button: true,
+                  label: _playing ? 'Pausa' : 'Reproducir',
+                  child: GestureDetector(
+                    onTap: () {
+                      if (!_loaded) setState(() => _loaded = true);
+                      _toggle();
+                    },
+                    child: Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: gold, boxShadow: [BoxShadow(color: gold.withOpacity(.28), blurRadius: 22, offset: const Offset(0, 8))]),
+                      child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 42, color: const Color(0xFF1A1608)),
+                    ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text(_fmt(pos), style: const TextStyle(fontSize: 12, color: mute)),
-                    Text('-${_fmt(dur - pos < Duration.zero ? Duration.zero : dur - pos)}', style: const TextStyle(fontSize: 12, color: mute)),
-                  ]),
-                ),
+                const SizedBox(width: 26),
+                _RoundBtn(icon: Icons.skip_next_rounded, label: 'Tema siguiente', size: 56, onTap: () => _go(1)),
               ]),
-            ),
-            const SizedBox(height: 8),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _RoundBtn(icon: Icons.skip_previous_rounded, label: 'Tema anterior', size: 56, onTap: () => _go(-1)),
-              const SizedBox(width: 26),
-              Semantics(
-                button: true,
-                label: _playing ? 'Pausa' : 'Reproducir',
-                child: GestureDetector(
-                  onTap: _toggle,
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: gold, boxShadow: [BoxShadow(color: gold.withOpacity(.28), blurRadius: 22, offset: const Offset(0, 8))]),
-                    child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 42, color: const Color(0xFF1A1608)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 26),
-              _RoundBtn(icon: Icons.skip_next_rounded, label: 'Tema siguiente', size: 56, onTap: () => _go(1)),
+              const SizedBox(height: 14),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _Pill(label: 'Aleatorio', on: _shuffle, onTap: () => setState(() => _shuffle = !_shuffle)),
+                const SizedBox(width: 12),
+                _Pill(label: 'Repetir', on: _repeat, onTap: () => setState(() => _repeat = !_repeat)),
+                const SizedBox(width: 12),
+                _Pill(
+                    label: _loaded ? 'Expulsar' : 'Cargar',
+                    on: false,
+                    onTap: () async {
+                      if (_loaded) {
+                        await _ps.player.pause();
+                        if (mounted) setState(() => _loaded = false);
+                      } else {
+                        setState(() => _loaded = true);
+                      }
+                    }),
+              ]),
+              const SizedBox(height: 16),
             ]),
-            const SizedBox(height: 14),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _Pill(label: 'Aleatorio', on: _shuffle, onTap: () => setState(() => _shuffle = !_shuffle)),
-              const SizedBox(width: 12),
-              _Pill(label: 'Repetir', on: _repeat, onTap: () => setState(() => _repeat = !_repeat)),
-              const SizedBox(width: 12),
-              _Pill(label: 'Expulsar', on: false, onTap: () => Navigator.of(context).maybePop()),
-            ]),
-          ]);
+          );
         }),
       ),
     );
   }
+}
+
+class _Silk extends StatelessWidget {
+  const _Silk(this.t);
+  final String t;
+  @override
+  Widget build(BuildContext context) => Text(t, style: const TextStyle(fontSize: 9, letterSpacing: 1.2, fontWeight: FontWeight.w700, color: Color(0xFFE9ECEE)));
+}
+
+/// Placa negra con pistas, chips y condensadores (serigrafía).
+class _PcbPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF08090A));
+    final tr = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0xFF1B1F22);
+    final rnd = math.Random(7);
+    for (var i = 0; i < 22; i++) {
+      final y = s.height * (.2 + rnd.nextDouble() * .75), x = s.width * rnd.nextDouble();
+      c.drawPath(Path()..moveTo(x, y)..lineTo(x + 30 + rnd.nextDouble() * 50, y)..lineTo(x + 50 + rnd.nextDouble() * 50, y + 14), tr);
+    }
+    final chip = Paint()..color = const Color(0xFF15181A);
+    final pin = Paint()..color = const Color(0xFF6A727A);
+    void ic(double x, double y, double w, double h) {
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), const Radius.circular(2)), chip);
+      for (var i = 0; i < 6; i++) {
+        c.drawRect(Rect.fromLTWH(x + 3 + i * (w - 6) / 6, y - 2, 2, 2), pin);
+        c.drawRect(Rect.fromLTWH(x + 3 + i * (w - 6) / 6, y + h, 2, 2), pin);
+      }
+    }
+    ic(s.width * .70, s.height * .40, 38, 16);
+    ic(s.width * .78, s.height * .56, 30, 14);
+    for (var i = 0; i < 4; i++) {
+      final o = Offset(s.width * .72 + i * 16, s.height * .80);
+      c.drawCircle(o, 6, Paint()..color = const Color(0xFF23282B));
+      c.drawCircle(o, 6, Paint()..style = PaintingStyle.stroke..color = const Color(0xFF3A4146));
+    }
+    c.drawRect(Rect.fromLTWH(s.width * .88, s.height * .30, 10, 22), Paint()..color = const Color(0xFFB9A24A));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+class _LedBar extends CustomPainter {
+  _LedBar(this.f);
+  final double f;
+  @override
+  void paint(Canvas c, Size s) {
+    const n = 14;
+    final w = (s.width - (n - 1) * 3) / n;
+    for (var i = 0; i < n; i++) {
+      final on = i < (f * n).ceil();
+      final r = RRect.fromRectAndRadius(Rect.fromLTWH(i * (w + 3), 0, w, s.height), const Radius.circular(2));
+      if (on) c.drawRRect(r.inflate(2), Paint()..color = const Color(0x5539E36B)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+      c.drawRRect(r, Paint()..color = on ? const Color(0xFF39E36B) : const Color(0xFF123A1E));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LedBar old) => old.f != f;
+}
+
+/// Pantalla azul con dígitos de 7 segmentos: número de tema, tiempo y batería.
+class _Lcd extends CustomPainter {
+  _Lcd(this.track, this.time, this.on);
+  final String track, time;
+  final bool on;
+  static const _seg = {
+    '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
+  };
+
+  void _digit(Canvas c, String ch, Rect r, Paint p) {
+    final on = _seg[ch] ?? '';
+    final t = r.width * .17, w = r.width, h = r.height;
+    final hz = [Rect.fromLTWH(r.left + t * .6, r.top, w - t * 1.2, t), Rect.fromLTWH(r.left + t * .6, r.top + h / 2 - t / 2, w - t * 1.2, t), Rect.fromLTWH(r.left + t * .6, r.bottom - t, w - t * 1.2, t)];
+    final vt = (double x, double y) => Rect.fromLTWH(x, y, t, h / 2 - t * 1.1);
+    final segs = {
+      'a': hz[0], 'g': hz[1], 'd': hz[2],
+      'f': vt(r.left, r.top + t * .6), 'b': vt(r.right - t, r.top + t * .6),
+      'e': vt(r.left, r.top + h / 2 + t * .5), 'c': vt(r.right - t, r.top + h / 2 + t * .5),
+    };
+    final dim = Paint()..color = const Color(0x22FFFFFF);
+    segs.forEach((k, rect) => c.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(t / 2)), on.contains(k) ? p : dim));
+  }
+
+  @override
+  void paint(Canvas c, Size s) {
+    final bg = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(6));
+    c.drawRRect(bg, Paint()..color = const Color(0xFF1F6FE0));
+    c.drawRRect(bg, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = const Color(0xFF0B2A5C));
+    final ink = Paint()..color = const Color(0xFFF2F8FF);
+    final dh = s.height * .62, dw = dh * .52, top = (s.height - dh) / 2;
+    var x = 10.0;
+    for (final ch in track.split('')) {
+      _digit(c, ch, Rect.fromLTWH(x, top, dw, dh), ink);
+      x += dw + 5;
+    }
+    x += dw * .5;
+    for (final ch in time.split('')) {
+      if (ch == ':') {
+        c.drawCircle(Offset(x + 2, top + dh * .32), 1.8, ink);
+        c.drawCircle(Offset(x + 2, top + dh * .70), 1.8, ink);
+        x += 8;
+      } else {
+        _digit(c, ch, Rect.fromLTWH(x, top, dw, dh), ink);
+        x += dw + 5;
+      }
+    }
+    // Batería.
+    final bx = s.width - 26, by = 6.0;
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(bx, by, 16, 8), const Radius.circular(1.5)), Paint()..style = PaintingStyle.stroke..color = const Color(0xFFF2F8FF));
+    c.drawRect(Rect.fromLTWH(bx + 16, by + 2.5, 2, 3), ink);
+    c.drawRect(Rect.fromLTWH(bx + 2, by + 2, 9, 4), ink);
+  }
+
+  @override
+  bool shouldRepaint(covariant _Lcd old) => old.track != track || old.time != time;
+}
+
+/// Mecanismo transparente de la unidad: bandeja circular de acrílico, eje central y brazo del láser.
+class _Mechanism extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final ctr = s.center(Offset.zero);
+    final r = s.width / 2;
+    c.drawCircle(ctr, r * .97, Paint()..color = const Color(0x1AFFFFFF));
+    c.drawCircle(ctr, r * .97, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = const Color(0x66FFFFFF));
+    c.drawCircle(ctr, r * .90, Paint()..style = PaintingStyle.stroke..color = const Color(0x33FFFFFF));
+    // Brazo / carro del láser.
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(ctr.dx - 5, ctr.dy - r * .95, 10, r * .95), const Radius.circular(4)), Paint()..color = const Color(0x55B9C2CA));
+    c.drawCircle(ctr.translate(0, -r * .5), 7, Paint()..color = const Color(0xAA7B858D));
+    // Motor y eje.
+    c.drawCircle(ctr, r * .2, Paint()..color = const Color(0xCC1A1E22));
+    c.drawCircle(ctr, r * .2, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = const Color(0x99C7CED4));
+    c.drawCircle(ctr, r * .055, Paint()..color = const Color(0xFFB9C2CA));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 class _RoundBtn extends StatelessWidget {

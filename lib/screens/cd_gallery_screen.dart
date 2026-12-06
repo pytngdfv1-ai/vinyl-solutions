@@ -190,13 +190,10 @@ class _Crate extends StatelessWidget {
         top: frontTop + t * w * .55,
         width: w,
         height: w * _Case.ratio,
-        child: Opacity(
-          opacity: (1 - t * 1.15).clamp(0.0, 1.0),
-          child: Transform(
-            alignment: Alignment.bottomCenter,
-            transform: Matrix4.identity()..setEntry(3, 2, .0016)..rotateX(t * 1.25)..scale(1 + t * .12),
-            child: _Case(v: v, w: w),
-          ),
+        child: Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.identity()..setEntry(3, 2, .0016)..rotateX(t * 1.25)..scale(1 + t * .12),
+          child: _Case(v: v, w: w),
         ),
       );
     }
@@ -209,13 +206,10 @@ class _Crate extends StatelessWidget {
       top: top,
       width: cw,
       height: cw * _Case.ratio,
-      child: Opacity(
-        opacity: (1 - (d - 5).clamp(0.0, 3.0) * .28).clamp(0.2, 1.0),
-        child: Transform(
-          alignment: Alignment.bottomCenter,
-          transform: Matrix4.identity()..setEntry(3, 2, .0010)..rotateX(-.18),
-          child: d < .02 ? _Case(v: v, w: cw) : _Case(v: v, w: cw, dim: (d / 9).clamp(0.0, .6)),
-        ),
+      child: Transform(
+        alignment: Alignment.bottomCenter,
+        transform: Matrix4.identity()..setEntry(3, 2, .0010)..rotateX(-.18),
+        child: d < .02 ? _Case(v: v, w: cw) : _Case(v: v, w: cw, dim: (d / 9).clamp(0.0, .75)),
       ),
     );
   }
@@ -244,7 +238,7 @@ class _Case extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(3),
           color: const Color(0xFF101112),
-          border: Border.all(color: const Color(0x55FFFFFF)),
+          border: Border.all(color: const Color(0xFF3A3C3E)),
           boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: ClipRRect(
