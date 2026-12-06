@@ -215,7 +215,8 @@ class _Crate extends StatelessWidget {
     }
     // Detrás: más lejos = más arriba y más pequeña; de las lejanas solo asoma el borde superior.
     final s = math.pow(.935, d).toDouble();
-    final top = frontTop - 30 * d * (1 - .045 * d);
+    final step = switch (kind) { GalleryKind.vinyl => 18.0, GalleryKind.cd => 30.0, GalleryKind.cassette => 40.0 }; // espesor: LP < CD < cassette
+    final top = frontTop - step * d * (1 - .045 * d);
     final cw = w * s;
     return Positioned(
       left: cx - cw / 2,
