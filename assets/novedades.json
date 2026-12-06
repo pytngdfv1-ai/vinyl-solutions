@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.22",
+    "titulo": "Más detalles en el reproductor CD",
+    "agrega": [
+      "Placa en L con conector plano, motor del eje, motor del carro, riel, láser con aviso, cables trenzados y finos, tornillos con separador"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.21",
     "titulo": "CD más chico en el reproductor",
     "agrega": [
