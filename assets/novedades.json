@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.19",
+    "titulo": "Corrección del reproductor CD",
+    "agrega": [
+      "Arreglo de compilación del reproductor CD estilo CoolGeek"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.18",
     "titulo": "Reproductor CD como el CoolGeek",
     "agrega": [

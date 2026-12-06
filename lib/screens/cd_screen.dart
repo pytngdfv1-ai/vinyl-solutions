@@ -463,3 +463,88 @@ class _Battery extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
+
+/// Disco: portada recortada en círculo que gira; reflejos y agujero fijos encima.
+class _Disc extends StatelessWidget {
+  const _Disc({required this.vinyl, required this.size, required this.angle});
+  final Vinyl vinyl;
+  final double size;
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0xA6000000), blurRadius: 30, offset: Offset(0, 16))]),
+      child: Stack(alignment: Alignment.center, children: [
+        Transform.rotate(
+          angle: angle,
+          child: ClipOval(
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Stack(fit: StackFit.expand, children: [
+                vinyl.labelUrl != null
+                    ? buildCoverImage(vinyl.labelUrl!, cacheWidth: 800, fallback: CoverArt(vinyl: vinyl, radius: 0))
+                    : CoverArt(vinyl: vinyl, radius: 0),
+                CustomPaint(painter: _StrobePainter()),
+              ]),
+            ),
+          ),
+        ),
+        IgnorePointer(child: CustomPaint(size: Size(size, size), painter: _SheenPainter())),
+      ]),
+    );
+  }
+}
+
+class _StrobePainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final ctr = s.center(Offset.zero);
+    final r = s.width / 2;
+    // Rayas radiales finas: hacen visible el giro (efecto estroboscópico).
+    final p = Paint()..color = const Color(0x1AFFFFFF);
+    const n = 30;
+    for (var i = 0; i < n; i++) {
+      final a0 = i * 2 * math.pi / n;
+      final path = Path()
+        ..moveTo(ctr.dx, ctr.dy)
+        ..arcTo(Rect.fromCircle(center: ctr, radius: r), a0, math.pi / n * .8, false)
+        ..close();
+      c.drawPath(path, p);
+    }
+    final ring = Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0x2EFFFFFF);
+    c.drawCircle(ctr, r * .8, ring);
+    c.drawCircle(ctr, r * .45, ring);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+class _SheenPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final ctr = s.center(Offset.zero);
+    final r = s.width / 2;
+    final rect = Rect.fromCircle(center: ctr, radius: r);
+    c.drawCircle(
+      ctr,
+      r,
+      Paint()
+        ..shader = SweepGradient(startAngle: 3.5, endAngle: 3.5 + 2 * math.pi, colors: const [
+          Color(0x00FFFFFF), Color(0x47FFFFFF), Color(0x00FFFFFF), Color(0x2E78C8FF), Color(0x29FF78C8), Color(0x00FFFFFF), Color(0x38FFFFFF), Color(0x00FFFFFF),
+        ], stops: const [0, .06, .15, .33, .42, .53, .7, .8]).createShader(rect),
+    );
+    // Aro transparente del centro y agujero.
+    c.drawCircle(ctr, r * .30, Paint()..color = const Color(0xDD050506));
+    c.drawCircle(ctr, r * .20, Paint()..color = const Color(0x66E6EEF2));
+    c.drawCircle(ctr, r * .20, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = const Color(0xAAFFFFFF));
+    c.drawCircle(ctr, r * .09, Paint()..shader = const RadialGradient(colors: [Color(0xFFF4F6F7), Color(0xFF8E979D)]).createShader(Rect.fromCircle(center: ctr, radius: r * .09)));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
