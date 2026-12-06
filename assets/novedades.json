@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.15",
+    "titulo": "Animación del disco en el reproductor CD",
+    "agrega": [
+      "Cargar: el disco aparece grande y se reduce hasta quedar colocado; Expulsar: se amplía y desaparece"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.14",
     "titulo": "Reproductor CD nuevo, icono 3D y galería opaca",
     "agrega": [
