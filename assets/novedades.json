@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.11",
+  "titulo": "Galería de CDs como bandeja",
+  "agrega": [
+   "Galería de CDs rehecha: cajas paradas en fila hacia el fondo, la del frente se vuelca al deslizar; filtros por idioma y tipo arriba"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.10",
   "titulo": "Disco original en el reproductor CD",
   "agrega": [
