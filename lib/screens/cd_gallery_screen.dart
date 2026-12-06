@@ -242,6 +242,36 @@ class _Case extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = w * _ratioOf(kind);
+    if (kind == GalleryKind.cassette) {
+      // Caja de cassette: plástico claro, bandas superior e inferior iguales y la portada cuadrada centrada.
+      final edge = w * .028;
+      final inner = w - edge * 2;
+      return RepaintBoundary(
+        child: Container(
+          width: w,
+          height: h,
+          padding: EdgeInsets.all(edge),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(w * .045),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDEEEF), Color(0xFFB9BCBF), Color(0xFFE2E4E5)]),
+            boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(w * .03),
+            child: Stack(fit: StackFit.expand, children: [
+              const ColoredBox(color: Color(0xFF242527)),
+              Center(child: SizedBox(width: inner, height: inner, child: CoverArt(vinyl: v, radius: 0))),
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x26FFFFFF), Color(0x00FFFFFF), Color(0x0DFFFFFF)], stops: [0, .5, 1])),
+                ),
+              ),
+              if (dim > 0) ColoredBox(color: Colors.black.withOpacity(dim)),
+            ]),
+          ),
+        ),
+      );
+    }
     final spine = kind == GalleryKind.cd ? w * .085 : 0.0;
     final pad = h * .0175;
     return RepaintBoundary(
