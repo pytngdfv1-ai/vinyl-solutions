@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.26",
+    "titulo": "Cassettes en vertical",
+    "agrega": [
+      "La galería de cassettes los muestra en vertical, como la caja real"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.25",
     "titulo": "Galerías en todos los reproductores",
     "agrega": [

@@ -138,7 +138,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
 }
 
 /// alto / ancho de cada medio: caja de CD, cassette de frente y funda de vinilo (cuadrada).
-double _ratioOf(GalleryKind k) => switch (k) { GalleryKind.cd => .855, GalleryKind.cassette => .63, GalleryKind.vinyl => 1.0 };
+double _ratioOf(GalleryKind k) => switch (k) { GalleryKind.cd => .855, GalleryKind.cassette => 1.54, GalleryKind.vinyl => 1.0 };
 
 /// Los vinilos pequeños (7 pulgadas) y los sueltos salen más angostos que los LP.
 double _widthF(GalleryKind k, Vinyl v) => k == GalleryKind.vinyl && v.single ? .62 : 1.0;
