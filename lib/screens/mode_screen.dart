@@ -47,8 +47,13 @@ class _ModeScreenState extends State<ModeScreen> {
       };
 
   void _open(Cajon c) {
+    final lib = widget.titleOverride != null;
     final page = widget.mode == PlayMode.cd
         ? CdGalleryScreen(store: widget.store, cajon: c, title: c.name) as Widget
+        : lib && widget.mode == PlayMode.cassette
+            ? CdGalleryScreen(store: widget.store, cajon: c, title: c.name, kind: GalleryKind.cassette) as Widget
+            : lib && widget.mode == PlayMode.disc
+                ? CdGalleryScreen(store: widget.store, cajon: c, title: c.name, kind: GalleryKind.vinyl) as Widget
         : !UiSettings.libRing.value && (c.kind == CajonKind.covers || c.kind == CajonKind.singles)
             ? CoversScreen(store: widget.store, cajon: c) as Widget
             : CrateScreen(store: widget.store, cajon: c, title: c.name);
