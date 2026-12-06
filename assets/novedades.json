@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.27",
+    "titulo": "Galería de cassettes: volteo corregido",
+    "agrega": [
+      "Al pasar un cassette ya no se agranda tapando la pantalla"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.26",
     "titulo": "Cassettes en vertical",
     "agrega": [

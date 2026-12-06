@@ -202,12 +202,12 @@ class _Crate extends StatelessWidget {
       final t = (-d).clamp(0.0, 1.0);
       return Positioned(
         left: cx - w / 2,
-        top: frontTop + t * w * .55,
+        top: frontTop + t * w * _ratioOf(kind) * .5,
         width: w,
         height: w * _ratioOf(kind),
         child: Transform(
           alignment: Alignment.bottomCenter,
-          transform: Matrix4.identity()..setEntry(3, 2, .0016)..rotateX(t * 1.25)..scale(1 + t * .12),
+          transform: Matrix4.identity()..setEntry(3, 2, .0007)..rotateX(t * 1.15)..scale(1 + t * .03),
           child: _Case(kind: kind, v: v, w: w),
         ),
       );
