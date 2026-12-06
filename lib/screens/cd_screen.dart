@@ -35,7 +35,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
   static const _maxVel = 2 * math.pi * 2.2; // ≈ 2,2 vueltas por segundo
   bool _shuffle = false;
   bool _repeat = false;
-  bool _loaded = true;
+  bool _loaded = false;
 
   Vinyl get v => widget.vinyl;
   bool get _playing => _ps.player.playing && _ps.nowPlaying.value?.id == v.id;
@@ -54,6 +54,10 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
       setState(() {});
     })..start();
     _start();
+    // Al abrir, el disco se coloca con zoom (de grande a su lugar).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _loaded = true);
+    });
   }
 
   Future<void> _start() async {
@@ -175,20 +179,21 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
                         },
                         child: Stack(alignment: Alignment.center, children: [
                           CustomPaint(size: Size.infinite, painter: _Mechanism()),
-                          AnimatedScale(
-                            scale: _loaded ? 1 : .6,
-                            duration: const Duration(milliseconds: 260),
-                            curve: Curves.easeOut,
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 220),
-                              child: _loaded
-                                  ? FractionallySizedBox(
-                                      key: const ValueKey('cd'),
-                                      widthFactor: .86,
-                                      heightFactor: .86,
-                                      child: _Disc(vinyl: v, size: (pw - 18) * .80 * .86, angle: _angle),
-                                    )
-                                  : const SizedBox.shrink(key: ValueKey('vacio')),
+                          IgnorePointer(
+                            child: AnimatedScale(
+                              scale: _loaded ? 1 : 1.9,
+                              duration: const Duration(milliseconds: 450),
+                              curve: _loaded ? Curves.easeOutCubic : Curves.easeInCubic,
+                              child: AnimatedOpacity(
+                                opacity: _loaded ? 1 : 0,
+                                duration: const Duration(milliseconds: 450),
+                                curve: _loaded ? Curves.easeOut : Curves.easeIn,
+                                child: FractionallySizedBox(
+                                  widthFactor: .86,
+                                  heightFactor: .86,
+                                  child: _Disc(vinyl: v, size: (pw - 18) * .80 * .86, angle: _angle),
+                                ),
+                              ),
                             ),
                           ),
                         ]),
