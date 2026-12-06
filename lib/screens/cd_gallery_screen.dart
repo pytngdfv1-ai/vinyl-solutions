@@ -17,8 +17,9 @@ import 'library_actions.dart';
 enum GalleryKind { cd, cassette, vinyl }
 
 class CdGalleryScreen extends StatefulWidget {
-  const CdGalleryScreen({super.key, required this.store, required this.cajon, required this.title, this.kind = GalleryKind.cd});
+  const CdGalleryScreen({super.key, required this.store, required this.cajon, required this.title, this.kind = GalleryKind.cd, this.mode});
   final GalleryKind kind;
+  final PlayMode? mode;
   final VinylStore store;
   final Cajon cajon;
   final String title;
@@ -80,7 +81,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
   }
 
   void _open(Vinyl v) {
-    final m = switch (widget.kind) { GalleryKind.cd => PlayMode.cd, GalleryKind.cassette => PlayMode.cassette, GalleryKind.vinyl => PlayMode.disc };
+    final m = widget.mode ?? switch (widget.kind) { GalleryKind.cd => PlayMode.cd, GalleryKind.cassette => PlayMode.cassette, GalleryKind.vinyl => PlayMode.disc };
     ViewMode.current = m;
     openStage(context, widget.store, v).then((_) => ViewMode.current = m);
   }

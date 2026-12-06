@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.25",
+    "titulo": "Galerías en todos los reproductores",
+    "agrega": [
+      "Cada reproductor (tocadiscos, deck, CD, iPod, Walkman) abre su galería adaptada: cajas de CD, cassettes de frente o fundas de disco"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.24",
     "titulo": "Galerías de cassettes y discos; sin cinta abierta",
     "agrega": [
