@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.20",
+    "titulo": "Corrección del reproductor CD",
+    "agrega": [
+      "Arreglo de compilación (botones del reproductor CD)"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.19",
     "titulo": "Corrección del reproductor CD",
     "agrega": [

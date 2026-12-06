@@ -548,3 +548,47 @@ class _SheenPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
+class _RoundBtn extends StatelessWidget {
+  const _RoundBtn({required this.icon, required this.label, required this.size, required this.onTap});
+  final IconData icon;
+  final String label;
+  final double size;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF17191B), border: Border.all(color: const Color(0xFF3A3D40))),
+            child: Icon(icon, size: 28, color: const Color(0xFFEFE6D0)),
+          ),
+        ),
+      );
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, required this.on, required this.onTap});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: on ? const Color(0xFFE0B94A) : const Color(0xFF3A3D40)),
+          ),
+          child: Text(label, style: TextStyle(fontSize: 13, color: on ? const Color(0xFFE0B94A) : const Color(0xFFBDB39A))),
+        ),
+      );
+}
+
+
