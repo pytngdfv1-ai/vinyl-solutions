@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.17",
+    "titulo": "Zoom del CD: sale por completo",
+    "agrega": [
+      "Al expulsar, el disco se amplía hasta desaparecer del todo y se ve el mecanismo vacío"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.16",
     "titulo": "Zoom del CD sin desvanecer",
     "agrega": [

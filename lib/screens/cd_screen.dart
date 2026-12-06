@@ -36,6 +36,23 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
   bool _shuffle = false;
   bool _repeat = false;
   bool _loaded = false;
+  bool _gone = false;
+
+  void _load() {
+    if (_loaded) return;
+    setState(() => _gone = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _loaded = true);
+    });
+  }
+
+  void _eject() {
+    if (!mounted) return;
+    setState(() => _loaded = false);
+    Future.delayed(const Duration(milliseconds: 850), () {
+      if (mounted && !_loaded) setState(() => _gone = true);
+    });
+  }
 
   Vinyl get v => widget.vinyl;
   bool get _playing => _ps.player.playing && _ps.nowPlaying.value?.id == v.id;
@@ -56,7 +73,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
     _start();
     // Al abrir, el disco se coloca con zoom (de grande a su lugar).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _loaded = true);
+      if (mounted) _load();
     });
   }
 
@@ -173,16 +190,18 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
                       child: GestureDetector(
                         onTap: () {
                           if (!_loaded) {
-                            setState(() => _loaded = true);
+                            _load();
                             _ps.player.play();
                           }
                         },
                         child: Stack(alignment: Alignment.center, children: [
                           CustomPaint(size: Size.infinite, painter: _Mechanism()),
                           IgnorePointer(
-                            child: AnimatedScale(
-                              scale: _loaded ? 1 : 5,
-                              duration: const Duration(milliseconds: 650),
+                            child: Visibility(
+                              visible: !_gone,
+                              child: AnimatedScale(
+                              scale: _loaded ? 1 : 18,
+                              duration: const Duration(milliseconds: 800),
                               curve: _loaded ? Curves.easeOutCubic : Curves.easeInCubic,
                               child: AnimatedOpacity(
                                 opacity: 1,
@@ -193,6 +212,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
                                   child: _Disc(vinyl: v, size: (pw - 18) * .80 * .86, angle: _angle),
                                 ),
                               ),
+                            ),
                             ),
                           ),
                         ]),
@@ -229,7 +249,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
                   label: _playing ? 'Pausa' : 'Reproducir',
                   child: GestureDetector(
                     onTap: () {
-                      if (!_loaded) setState(() => _loaded = true);
+                      if (!_loaded) _load();
                       _toggle();
                     },
                     child: Container(
@@ -255,9 +275,9 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
                     onTap: () async {
                       if (_loaded) {
                         await _ps.player.pause();
-                        if (mounted) setState(() => _loaded = false);
+                        _eject();
                       } else {
-                        setState(() => _loaded = true);
+                        _load();
                       }
                     }),
               ]),
