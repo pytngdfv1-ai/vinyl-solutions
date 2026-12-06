@@ -1,5 +1,16 @@
 [
   {
+    "v": "4.24",
+    "titulo": "Galerías de cassettes y discos; sin cinta abierta",
+    "agrega": [
+      "Bibliotecas de cassettes (de frente) y de discos (LP grandes y 7 pulgadas pequeños) con galería de cajas como la de CDs",
+      "Icono de Reproductores actualizado"
+    ],
+    "quita": [
+      "Reproductor de cinta abierta del menú"
+    ]
+  },
+  {
     "v": "4.22",
     "titulo": "Más detalles en el reproductor CD",
     "agrega": [

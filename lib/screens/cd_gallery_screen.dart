@@ -13,8 +13,12 @@ import 'library_actions.dart';
 /// Galería de cajas de CD como en una bandeja de tienda: las cajas están paradas en fila hacia el fondo, vistas desde
 /// arriba. La del frente muestra su portada; detrás solo asoma el borde superior de las siguientes, cada vez más
 /// pequeño y lejano. Al deslizar el dedo, la caja del frente se vuelca hacia ti y deja ver la siguiente.
+/// Medio de la galería: cada uno con su propia forma de caja.
+enum GalleryKind { cd, cassette, vinyl }
+
 class CdGalleryScreen extends StatefulWidget {
-  const CdGalleryScreen({super.key, required this.store, required this.cajon, required this.title});
+  const CdGalleryScreen({super.key, required this.store, required this.cajon, required this.title, this.kind = GalleryKind.cd});
+  final GalleryKind kind;
   final VinylStore store;
   final Cajon cajon;
   final String title;
@@ -76,8 +80,9 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
   }
 
   void _open(Vinyl v) {
-    ViewMode.current = PlayMode.cd;
-    openStage(context, widget.store, v).then((_) => ViewMode.current = PlayMode.cd);
+    final m = switch (widget.kind) { GalleryKind.cd => PlayMode.cd, GalleryKind.cassette => PlayMode.cassette, GalleryKind.vinyl => PlayMode.disc };
+    ViewMode.current = m;
+    openStage(context, widget.store, v).then((_) => ViewMode.current = m);
   }
 
   @override
@@ -88,7 +93,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
     ];
     return Scaffold(
       backgroundColor: const Color(0xFF0B0C0D),
-      appBar: AppBar(title: const Text('Bibliotecas · CDs')),
+      appBar: AppBar(title: Text(switch (widget.kind) { GalleryKind.cd => 'Bibliotecas · CDs', GalleryKind.cassette => 'Bibliotecas · cassettes', GalleryKind.vinyl => 'Bibliotecas · discos' })),
       body: AnimatedBuilder(
         animation: widget.store,
         builder: (context, _) {
@@ -121,7 +126,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
               Expanded(
                 child: list.isEmpty
                     ? const Center(child: Text('Sin discos aquí', style: TextStyle(color: Colors.white70)))
-                    : _Crate(list: list, pos: _pos.clamp(0, list.length - 1).toDouble(), onDrag: (d) => _drag(d, list.length), onEnd: (d) => _end(d, list.length), onOpen: _open),
+                    : _Crate(kind: widget.kind, list: list, pos: _pos.clamp(0, list.length - 1).toDouble(), onDrag: (d) => _drag(d, list.length), onEnd: (d) => _end(d, list.length), onOpen: _open),
               ),
             ]),
           );
@@ -131,8 +136,15 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
   }
 }
 
+/// alto / ancho de cada medio: caja de CD, cassette de frente y funda de vinilo (cuadrada).
+double _ratioOf(GalleryKind k) => switch (k) { GalleryKind.cd => .855, GalleryKind.cassette => .63, GalleryKind.vinyl => 1.0 };
+
+/// Los vinilos pequeños (7 pulgadas) y los sueltos salen más angostos que los LP.
+double _widthF(GalleryKind k, Vinyl v) => k == GalleryKind.vinyl && v.single ? .62 : 1.0;
+
 class _Crate extends StatelessWidget {
-  const _Crate({required this.list, required this.pos, required this.onDrag, required this.onEnd, required this.onOpen});
+  const _Crate({required this.kind, required this.list, required this.pos, required this.onDrag, required this.onEnd, required this.onOpen});
+  final GalleryKind kind;
   final List<Vinyl> list;
   final double pos;
   final void Function(DragUpdateDetails) onDrag;
@@ -144,8 +156,8 @@ class _Crate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final w = math.min(c.maxWidth - 40, (c.maxHeight - 150) * 1.05).clamp(200.0, 380.0);
-      final frontTop = c.maxHeight - w * _Case.ratio - 110; // espacio abajo para el texto
+      final w = math.min(c.maxWidth - 40, (c.maxHeight - 150) / _ratioOf(kind) * .86).clamp(200.0, 380.0);
+      final frontTop = c.maxHeight - w * _ratioOf(kind) - 110; // espacio abajo para el texto
       final cx = c.maxWidth / 2;
       final f = pos.floor();
       final frac = pos - f;
@@ -153,7 +165,7 @@ class _Crate extends StatelessWidget {
       // De atrás hacia adelante: así las cercanas tapan a las lejanas.
       for (var i = math.min(list.length - 1, f + _visibles); i >= math.max(0, f - 1); i--) {
         final d = i - pos; // >0 detrás, <0 ya volcada
-        cards.add(_caso(list[i], d, w, frontTop, cx));
+        cards.add(_caso(list[i], d, w * _widthF(kind, list[i]), frontTop, cx));
       }
       final cur = list[(pos.round()).clamp(0, list.length - 1)];
       return GestureDetector(
@@ -181,7 +193,9 @@ class _Crate extends StatelessWidget {
     });
   }
 
-  Widget _caso(Vinyl v, double d, double w, double frontTop, double cx) {
+  Widget _caso(Vinyl v, double d, double w, double frontTop0, double cx) {
+    // Las piezas más bajas (7 pulgadas o cassette) se apoyan en la misma base que las grandes.
+    final frontTop = frontTop0 + _ratioOf(kind) * (w / _widthF(kind, v) - w);
     if (d < 0) {
       // Caja volcada hacia el espectador: se inclina sobre su base, baja, crece y se desvanece.
       final t = (-d).clamp(0.0, 1.0);
@@ -189,11 +203,11 @@ class _Crate extends StatelessWidget {
         left: cx - w / 2,
         top: frontTop + t * w * .55,
         width: w,
-        height: w * _Case.ratio,
+        height: w * _ratioOf(kind),
         child: Transform(
           alignment: Alignment.bottomCenter,
           transform: Matrix4.identity()..setEntry(3, 2, .0016)..rotateX(t * 1.25)..scale(1 + t * .12),
-          child: _Case(v: v, w: w),
+          child: _Case(kind: kind, v: v, w: w),
         ),
       );
     }
@@ -205,11 +219,11 @@ class _Crate extends StatelessWidget {
       left: cx - cw / 2,
       top: top,
       width: cw,
-      height: cw * _Case.ratio,
+      height: cw * _ratioOf(kind),
       child: Transform(
         alignment: Alignment.bottomCenter,
         transform: Matrix4.identity()..setEntry(3, 2, .0010)..rotateX(-.18),
-        child: d < .02 ? _Case(v: v, w: cw) : _Case(v: v, w: cw, dim: (d / 9).clamp(0.0, .75)),
+        child: d < .02 ? _Case(kind: kind, v: v, w: cw) : _Case(kind: kind, v: v, w: cw, dim: (d / 9).clamp(0.0, .75)),
       ),
     );
   }
@@ -218,18 +232,16 @@ class _Crate extends StatelessWidget {
 /// Caja de CD de frente, como en la foto: lomo negro estriado a la izquierda, tapa de plástico transparente con
 /// borde claro y la portada a la derecha.
 class _Case extends StatelessWidget {
-  const _Case({required this.v, required this.w, this.dim = 0});
+  const _Case({required this.kind, required this.v, required this.w, this.dim = 0});
+  final GalleryKind kind;
   final Vinyl v;
   final double w;
   final double dim;
 
-  /// alto / ancho de la caja (ancho = lomo + portada cuadrada).
-  static const ratio = .855;
-
   @override
   Widget build(BuildContext context) {
-    final h = w * ratio;
-    final spine = w * .085;
+    final h = w * _ratioOf(kind);
+    final spine = kind == GalleryKind.cd ? w * .085 : 0.0;
     final pad = h * .0175;
     return RepaintBoundary(
       child: Container(
