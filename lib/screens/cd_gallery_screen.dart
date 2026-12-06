@@ -236,16 +236,15 @@ class _Case extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = w * ratio;
     final spine = w * .085;
-    final pad = h * .035;
+    final pad = h * .0175;
     return RepaintBoundary(
       child: Container(
         width: w,
         height: h,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(3),
-          color: const Color(0xFFD9DEE0),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEFF2F3), Color(0xFFC3CACD)]),
-          border: Border.all(color: const Color(0x99FFFFFF)),
+          color: const Color(0xFF101112),
+          border: Border.all(color: const Color(0x55FFFFFF)),
           boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: ClipRRect(
@@ -263,7 +262,7 @@ class _Case extends StatelessWidget {
             ),
             // Portada sobre la bandeja oscura.
             Positioned(
-              left: spine + pad * .6,
+              left: spine + pad * .3,
               top: pad,
               bottom: pad,
               right: pad,
