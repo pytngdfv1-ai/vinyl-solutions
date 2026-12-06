@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.12",
+  "titulo": "Cajas de CD más reales",
+  "agrega": [
+   "Galería de CDs: caja con lomo negro a la izquierda y tapa transparente, y el deslizar ahora es al revés (hacia abajo = siguiente)"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.11",
   "titulo": "Galería de CDs como bandeja",
   "agrega": [

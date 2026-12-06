@@ -62,7 +62,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
 
   void _drag(DragUpdateDetails d, int n) {
     _ac.stop();
-    setState(() => _pos = (_pos - d.delta.dy / 170).clamp(0, math.max(0, n - 1)).toDouble());
+    setState(() => _pos = (_pos + d.delta.dy / 170).clamp(0, math.max(0, n - 1)).toDouble());
     final t = _pos.floor();
     if (t != _lastTick) {
       _lastTick = t;
@@ -71,7 +71,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
   }
 
   void _end(DragEndDetails d, int n) {
-    final v = -(d.primaryVelocity ?? 0) / 1100; // cajas extra por la velocidad del gesto
+    final v = (d.primaryVelocity ?? 0) / 1100; // cajas extra por la velocidad del gesto
     _goTo((_pos + v).roundToDouble(), n);
   }
 
@@ -144,8 +144,8 @@ class _Crate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final w = math.min(c.maxWidth - 72, (c.maxHeight - 150) * .92).clamp(180.0, 330.0);
-      final frontTop = c.maxHeight - w - 110; // espacio abajo para el texto
+      final w = math.min(c.maxWidth - 40, (c.maxHeight - 150) * 1.05).clamp(200.0, 380.0);
+      final frontTop = c.maxHeight - w * _Case.ratio - 110; // espacio abajo para el texto
       final cx = c.maxWidth / 2;
       final f = pos.floor();
       final frac = pos - f;
@@ -172,7 +172,7 @@ class _Crate extends StatelessWidget {
               const SizedBox(height: 2),
               Text('${cur.artist}${cur.yearLabel.isEmpty ? '' : ' · ${cur.yearLabel}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFFBDB39A))),
               const SizedBox(height: 4),
-              Text('${pos.round() + 1} / ${list.length} · desliza para pasar · toca para reproducir', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
+              Text('${pos.round() + 1} / ${list.length} · desliza hacia abajo para pasar · toca para reproducir', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
             ]),
           ),
           if (frac < 0) const SizedBox.shrink(),
@@ -189,7 +189,7 @@ class _Crate extends StatelessWidget {
         left: cx - w / 2,
         top: frontTop + t * w * .55,
         width: w,
-        height: w,
+        height: w * _Case.ratio,
         child: Opacity(
           opacity: (1 - t * 1.15).clamp(0.0, 1.0),
           child: Transform(
@@ -208,7 +208,7 @@ class _Crate extends StatelessWidget {
       left: cx - cw / 2,
       top: top,
       width: cw,
-      height: cw,
+      height: cw * _Case.ratio,
       child: Opacity(
         opacity: (1 - (d - 5).clamp(0.0, 3.0) * .28).clamp(0.2, 1.0),
         child: Transform(
@@ -221,40 +221,53 @@ class _Crate extends StatelessWidget {
   }
 }
 
-/// Caja de CD de frente: borde negro arriba, tapa transparente con brillo y la portada.
+/// Caja de CD de frente, como en la foto: lomo negro estriado a la izquierda, tapa de plástico transparente con
+/// borde claro y la portada a la derecha.
 class _Case extends StatelessWidget {
   const _Case({required this.v, required this.w, this.dim = 0});
   final Vinyl v;
   final double w;
   final double dim;
 
+  /// alto / ancho de la caja (ancho = lomo + portada cuadrada).
+  static const ratio = .855;
+
   @override
   Widget build(BuildContext context) {
+    final h = w * ratio;
+    final spine = w * .085;
+    final pad = h * .035;
     return RepaintBoundary(
       child: Container(
         width: w,
-        height: w,
+        height: h,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
-          color: const Color(0xFF101112),
-          border: Border.all(color: const Color(0x55FFFFFF)),
+          borderRadius: BorderRadius.circular(3),
+          color: const Color(0xFFD9DEE0),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEFF2F3), Color(0xFFC3CACD)]),
+          border: Border.all(color: const Color(0x99FFFFFF)),
           boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(2),
           child: Stack(fit: StackFit.expand, children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(w * .03, w * .075, w * .03, w * .03),
-              child: CoverArt(vinyl: v, radius: 2),
-            ),
-            // Borde superior negro de la caja (el que se ve de lejos).
-            Positioned(left: 0, right: 0, top: 0, height: w * .06, child: const ColoredBox(color: Color(0xFF0A0A0B))),
+            // Lomo negro con estrías.
             Positioned(
               left: 0,
-              right: 0,
-              top: w * .06,
-              height: w * .02,
-              child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66FFFFFF), Color(0x00FFFFFF)]))),
+              top: 0,
+              bottom: 0,
+              width: spine,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1B1D1B), Color(0xFF2B2F2B), Color(0xFF1B1D1B)])),
+              ),
+            ),
+            // Portada sobre la bandeja oscura.
+            Positioned(
+              left: spine + pad * .6,
+              top: pad,
+              bottom: pad,
+              right: pad,
+              child: ColoredBox(color: const Color(0xFF111214), child: CoverArt(vinyl: v, radius: 0)),
             ),
             // Brillo de la tapa transparente.
             IgnorePointer(
