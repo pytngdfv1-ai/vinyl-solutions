@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.13",
+  "titulo": "Contorno de cajas CD",
+  "agrega": [
+   "Galería de CDs: contorno de la caja a la mitad de grosor y más oscuro"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.12",
   "titulo": "Cajas de CD más reales",
   "agrega": [
