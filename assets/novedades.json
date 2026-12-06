@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.30",
+    "titulo": "Grosor real en las galerías",
+    "agrega": [
+      "En la pila, los LP se ven delgados, los CD más gruesos y los cassettes los más gruesos"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.29",
     "titulo": "Color de relleno de cassettes",
     "agrega": [
