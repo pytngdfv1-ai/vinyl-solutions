@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.21",
+    "titulo": "CD más chico en el reproductor",
+    "agrega": [
+      "El disco se ve más pequeño para apreciar la pantalla"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.20",
     "titulo": "Corrección del reproductor CD",
     "agrega": [
