@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.29",
+    "titulo": "Color de relleno de cassettes",
+    "agrega": [
+      "Las bandas de la caja de cassette toman el color de los bordes de la portada, como en el reproductor"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.28",
     "titulo": "Caja de cassette en la galería",
     "agrega": [
