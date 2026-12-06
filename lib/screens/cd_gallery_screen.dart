@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/cajon.dart';
+import '../data/cover_color.dart';
 import '../data/play_mode.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
@@ -259,8 +260,19 @@ class _Case extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(w * .03),
             child: Stack(fit: StackFit.expand, children: [
-              const ColoredBox(color: Color(0xFF242527)),
-              Center(child: SizedBox(width: inner, height: inner, child: CoverArt(vinyl: v, radius: 0))),
+              FutureBuilder<List<Color>?>(
+                future: CoverColor.edges(v.coverUrl),
+                initialData: CoverColor.peekEdges(v.coverUrl),
+                builder: (context, snap) {
+                  const base = Color(0xFF242527);
+                  final top = snap.data?[0] ?? base, bot = snap.data?[1] ?? base;
+                  return Column(children: [
+                    Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(top, Colors.black, .3)!, top])), child: const SizedBox.expand())),
+                    SizedBox(width: inner, height: inner, child: CoverArt(vinyl: v, radius: 0)),
+                    Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color.lerp(bot, Colors.black, .3)!, bot])), child: const SizedBox.expand())),
+                  ]);
+                },
+              ),
               IgnorePointer(
                 child: DecoratedBox(
                   decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x26FFFFFF), Color(0x00FFFFFF), Color(0x0DFFFFFF)], stops: [0, .5, 1])),
