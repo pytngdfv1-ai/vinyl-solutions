@@ -111,7 +111,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
   }
 
   Widget _panel(double pw, double ph, String lcd, String tm, double prog) {
-    final d = pw * .72;
+    final d = pw * .60;
     final cy = ph * .505;
     return Container(
       width: pw,
