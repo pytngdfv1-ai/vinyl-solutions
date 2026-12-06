@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.18",
+    "titulo": "Reproductor CD como el CoolGeek",
+    "agrega": [
+      "Panel de acrílico con placa negra detallada, pantalla oscura con dígitos, pulsadores POWER/PAIR, tornillos, soporte y pila a la vista"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.17",
     "titulo": "Zoom del CD: sale por completo",
     "agrega": [
