@@ -19,7 +19,8 @@ import 'library_actions.dart';
 /// Galería 3D real: estuches de CD, cassettes y fundas de disco con su portada, en una pila que se hojea con el dedo.
 /// La escena se dibuja con three.js dentro de un WebView (assets/viewer); Flutter solo envía las imágenes de cada álbum.
 class Gallery3DScreen extends StatefulWidget {
-  const Gallery3DScreen({super.key, required this.store, required this.cajon, required this.title, required this.kind, this.mode});
+  const Gallery3DScreen({super.key, required this.store, required this.cajon, required this.title, required this.kind, this.mode, this.only});
+  final Vinyl? only;
   final VinylStore store;
   final Cajon cajon;
   final String title;
@@ -42,7 +43,7 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
 
   String get _k => switch (widget.kind) { GalleryKind.cd => 'cd', GalleryKind.cassette => 'cass', GalleryKind.vinyl => 'vinyl' };
 
-  List<Vinyl> _items() => widget.store.items.where(_cajon.matches).where((v) => !v.isDivider).toList()
+  List<Vinyl> _items() => widget.only != null ? [widget.only!] : widget.store.items.where(_cajon.matches).where((v) => !v.isDivider).toList()
     ..sort((a, b) {
       final c = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
       return c != 0 ? c : a.title.toLowerCase().compareTo(b.title.toLowerCase());
@@ -184,7 +185,7 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
           return Container(
             decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15171A), Color(0xFF0B0C0D)])),
             child: Column(children: [
-              SizedBox(
+              if (widget.only == null) SizedBox(
                 height: 48,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
