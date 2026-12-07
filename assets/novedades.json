@@ -1,5 +1,17 @@
 [
  {
+  "v": "4.38",
+  "titulo": "Galería 3D con modelos livianos y menú",
+  "agrega": [
+   "Menú ☰ en cada galería: normal o 3D (se recuerda por medio)",
+   "Galería 3D con 5 artefactos a la vez y modelos propios de 12–25 KB",
+   "Grosor visible en CD y casete, LP sin marco"
+  ],
+  "quita": [
+   "Botón Abrir de la galería 3D"
+  ]
+ },
+ {
   "v": "4.37",
   "titulo": "Galería simple",
   "agrega": [],

@@ -8,7 +8,9 @@ import '../data/cover_color.dart';
 import '../data/play_mode.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
+import '../data/gallery_mode.dart';
 import '../data/thumb_cache.dart';
+import 'gallery3d_screen.dart';
 import '../widgets/cover_art.dart';
 import 'library_actions.dart';
 
@@ -105,7 +107,25 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
     ];
     return Scaffold(
       backgroundColor: const Color(0xFF0B0C0D),
-      appBar: AppBar(title: Text(switch (widget.kind) { GalleryKind.cd => 'Bibliotecas · CDs', GalleryKind.cassette => 'Bibliotecas · cassettes', GalleryKind.vinyl => 'Bibliotecas · discos' })),
+      appBar: AppBar(
+        title: Text(switch (widget.kind) { GalleryKind.cd => 'Bibliotecas · CDs', GalleryKind.cassette => 'Bibliotecas · cassettes', GalleryKind.vinyl => 'Bibliotecas · discos' }),
+        actions: [
+          PopupMenuButton<bool>(
+            icon: const Icon(Icons.menu),
+            onSelected: (to3d) async {
+              if (!to3d) return;
+              final k = switch (widget.kind) { GalleryKind.cd => 'cd', GalleryKind.cassette => 'cass', GalleryKind.vinyl => 'vinyl' };
+              await GalleryMode.set3d(k, true);
+              if (!context.mounted) return;
+              Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => Gallery3DScreen(store: widget.store, cajon: _cajon, title: widget.title, kind: widget.kind, mode: widget.mode)));
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: false, child: Text('✓ Galería normal')),
+              PopupMenuItem(value: true, child: Text('Galería 3D')),
+            ],
+          ),
+        ],
+      ),
       body: AnimatedBuilder(
         animation: widget.store,
         builder: (context, _) {
@@ -258,9 +278,26 @@ class _Case extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final th = w * switch (kind) { GalleryKind.vinyl => .018, GalleryKind.cd => .04, GalleryKind.cassette => .06 };
+    final th = w * switch (kind) { GalleryKind.vinyl => 0.0, GalleryKind.cd => .05, GalleryKind.cassette => .10 };
+    if (th == 0) return _face();
+    final plastic = kind == GalleryKind.cassette
+        ? const [Color(0xFF7A7D80), Color(0xFF33353A)]
+        : const [Color(0xFF3A3D40), Color(0xFF0E0F10)];
     return Stack(clipBehavior: Clip.none, children: [
-      Positioned(left: th * .5, top: th, width: w, height: w * _ratioOf(kind), child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), color: switch (kind) { GalleryKind.cassette => const Color(0xFF5A5D60), GalleryKind.cd => const Color(0xFF0A0B0B), GalleryKind.vinyl => const Color(0xFF2A2623) }))),
+      // Cara superior del estuche: el grosor visto desde arriba.
+      Positioned(
+        left: w * .012,
+        right: w * .012,
+        top: -th,
+        height: th + 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(w * .02)),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: plastic),
+            border: const Border(top: BorderSide(color: Color(0x66FFFFFF), width: .8)),
+          ),
+        ),
+      ),
       _face(),
     ]);
   }
@@ -309,15 +346,16 @@ class _Case extends StatelessWidget {
       );
     }
     final spine = kind == GalleryKind.cd ? w * .085 : 0.0;
-    final pad = h * .0175;
+    final lp = kind == GalleryKind.vinyl;
+    final pad = lp ? 0.0 : h * .0175;
     return RepaintBoundary(
       child: Container(
         width: w,
         height: h,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(3),
-          color: const Color(0xFF101112),
-          border: Border.all(color: const Color(0xFF3A3C3E)),
+          color: lp ? null : const Color(0xFF101112),
+          border: lp ? null : Border.all(color: const Color(0xFF3A3C3E)),
           boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: ClipRRect(
@@ -329,9 +367,9 @@ class _Case extends StatelessWidget {
               top: 0,
               bottom: 0,
               width: spine,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1B1D1B), Color(0xFF2B2F2B), Color(0xFF1B1D1B)])),
-              ),
+              child: Column(children: [
+                for (var i = 0; i < 16; i++) Expanded(child: ColoredBox(color: i.isEven ? const Color(0xFF0B0C0C) : const Color(0xFF262A2A), child: const SizedBox.expand())),
+              ]),
             ),
             // Portada sobre la bandeja oscura.
             Positioned(
