@@ -1,5 +1,15 @@
 [
   {
+    "v": "4.31",
+    "titulo": "Galería 3D real y Technics nuevo",
+    "agrega": [
+      "Galerías 3D (visor three.js) para CDs, cassettes y discos: estuches con su portada y contraportada, 7\" más chicos; botón Abrir (la tapa se abre y el CD o el disco sale)",
+      "Icono del tocadiscos con el modelo Technics SL-1210MK2",
+      "Créditos modelos 3D (Sketchfab, CC BY 4.0): Technics SL-1210MK2 y Cassette Case de Geug; CD Jewel Case de bloobloo; Vinyl Record de rosartemisa; Compact Disc de SEMA Game Studio"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.30",
     "titulo": "Grosor real en las galerías",
     "agrega": [
