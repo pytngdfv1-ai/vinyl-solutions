@@ -1,5 +1,13 @@
 [
   {
+    "v": "4.32",
+    "titulo": "Arreglo de compilación de la galería 3D",
+    "agrega": [
+      "Galería 3D real (ver 4.31)"
+    ],
+    "quita": []
+  },
+  {
     "v": "4.31",
     "titulo": "Galería 3D real y Technics nuevo",
     "agrega": [

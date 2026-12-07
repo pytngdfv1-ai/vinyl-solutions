@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -208,7 +207,7 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
               Expanded(
                 child: _list.isEmpty
                     ? const Center(child: Text('Sin discos aquí', style: TextStyle(color: Colors.white70)))
-                    : WebViewWidget(controller: _wc, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())}),
+                    : WebViewWidget(controller: _wc),
               ),
               if (cur != null)
                 Padding(
