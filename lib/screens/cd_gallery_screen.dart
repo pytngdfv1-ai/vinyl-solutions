@@ -10,7 +10,6 @@ import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
 import '../data/thumb_cache.dart';
 import '../widgets/cover_art.dart';
-import 'artifact_view_screen.dart';
 import 'library_actions.dart';
 
 /// Galería de cajas de CD como en una bandeja de tienda: las cajas están paradas en fila hacia el fondo, vistas desde
@@ -83,27 +82,6 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
     _goTo((_pos + v).roundToDouble(), n);
   }
 
-  void _menu(Vinyl v) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF15171A),
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(v.artist)),
-          ListTile(leading: const Icon(Icons.play_arrow_rounded), title: const Text('Reproducir'), onTap: () { Navigator.pop(c); _open(v); }),
-          ListTile(
-            leading: const Icon(Icons.view_in_ar_outlined),
-            title: const Text('Ver artefacto 3D'),
-            onTap: () {
-              Navigator.pop(c);
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ArtifactViewScreen(store: widget.store, v: v, kind: widget.kind, mode: widget.mode)));
-            },
-          ),
-        ]),
-      ),
-    );
-  }
-
   final Set<String> _warmed = {};
   void _warm(List<Vinyl> list) {
     final c = _pos.round();
@@ -161,7 +139,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
               Expanded(
                 child: list.isEmpty
                     ? const Center(child: Text('Sin discos aquí', style: TextStyle(color: Colors.white70)))
-                    : _Crate(kind: widget.kind, list: list, pos: _pos.clamp(0, list.length - 1).toDouble(), onDrag: (d) => _drag(d, list.length), onEnd: (d) => _end(d, list.length), onOpen: _menu),
+                    : _Crate(kind: widget.kind, list: list, pos: _pos.clamp(0, list.length - 1).toDouble(), onDrag: (d) => _drag(d, list.length), onEnd: (d) => _end(d, list.length), onOpen: _open),
               ),
             ]),
           );
@@ -223,7 +201,7 @@ class _Crate extends StatelessWidget {
               const SizedBox(height: 2),
               Text('${cur.artist}${cur.yearLabel.isEmpty ? '' : ' · ${cur.yearLabel}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFFBDB39A))),
               const SizedBox(height: 4),
-              Text('${pos.round() + 1} / ${list.length} · desliza hacia abajo para pasar · toca para elegir', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
+              Text('${pos.round() + 1} / ${list.length} · desliza hacia abajo para pasar · toca para reproducir', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
             ]),
           ),
           if (frac < 0) const SizedBox.shrink(),

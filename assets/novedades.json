@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.37",
+  "titulo": "Galería simple",
+  "agrega": [],
+  "quita": [
+   "Menú Ver artefacto 3D (el toque reproduce directo)"
+  ]
+ },
+ {
   "v": "4.36",
   "titulo": "Visor de artefacto y galería sin solapes",
   "agrega": [
