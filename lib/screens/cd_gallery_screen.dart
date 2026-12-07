@@ -108,7 +108,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
   void _warm(List<Vinyl> list) {
     final c = _pos.round();
     for (var i = math.max(0, c - 2); i < math.min(list.length, c + 14); i++) {
-      final u = list[i].coverUrl;
+      final u = list[i].coverUrl ?? '';
       if (u.isNotEmpty && !u.startsWith('file:') && _warmed.add(u)) ThumbCache.get(u);
     }
   }
