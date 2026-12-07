@@ -8,7 +8,9 @@ import '../data/cover_color.dart';
 import '../data/play_mode.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
+import '../data/thumb_cache.dart';
 import '../widgets/cover_art.dart';
+import 'gallery3d_screen.dart';
 import 'library_actions.dart';
 
 /// Galería de cajas de CD como en una bandeja de tienda: las cajas están paradas en fila hacia el fondo, vistas desde
@@ -81,6 +83,36 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
     _goTo((_pos + v).roundToDouble(), n);
   }
 
+  void _menu(Vinyl v) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF15171A),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(v.artist)),
+          ListTile(leading: const Icon(Icons.play_arrow_rounded), title: const Text('Reproducir'), onTap: () { Navigator.pop(c); _open(v); }),
+          ListTile(
+            leading: const Icon(Icons.view_in_ar_outlined),
+            title: const Text('Ver artefacto 3D'),
+            onTap: () {
+              Navigator.pop(c);
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Gallery3DScreen(store: widget.store, cajon: _cajon, title: v.title, kind: widget.kind, mode: widget.mode, only: v)));
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
+  final Set<String> _warmed = {};
+  void _warm(List<Vinyl> list) {
+    final c = _pos.round();
+    for (var i = math.max(0, c - 2); i < math.min(list.length, c + 14); i++) {
+      final u = list[i].coverUrl;
+      if (u.isNotEmpty && !u.startsWith('file:') && _warmed.add(u)) ThumbCache.get(u);
+    }
+  }
+
   void _open(Vinyl v) {
     final m = widget.mode ?? switch (widget.kind) { GalleryKind.cd => PlayMode.cd, GalleryKind.cassette => PlayMode.cassette, GalleryKind.vinyl => PlayMode.disc };
     ViewMode.current = m;
@@ -100,6 +132,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
         animation: widget.store,
         builder: (context, _) {
           final list = _items();
+          _warm(list);
           return Container(
             decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15171A), Color(0xFF0B0C0D)])),
             child: Column(children: [
@@ -128,7 +161,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
               Expanded(
                 child: list.isEmpty
                     ? const Center(child: Text('Sin discos aquí', style: TextStyle(color: Colors.white70)))
-                    : _Crate(kind: widget.kind, list: list, pos: _pos.clamp(0, list.length - 1).toDouble(), onDrag: (d) => _drag(d, list.length), onEnd: (d) => _end(d, list.length), onOpen: _open),
+                    : _Crate(kind: widget.kind, list: list, pos: _pos.clamp(0, list.length - 1).toDouble(), onDrag: (d) => _drag(d, list.length), onEnd: (d) => _end(d, list.length), onOpen: _menu),
               ),
             ]),
           );
@@ -186,7 +219,7 @@ class _Crate extends StatelessWidget {
               const SizedBox(height: 2),
               Text('${cur.artist}${cur.yearLabel.isEmpty ? '' : ' · ${cur.yearLabel}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFFBDB39A))),
               const SizedBox(height: 4),
-              Text('${pos.round() + 1} / ${list.length} · desliza hacia abajo para pasar · toca para reproducir', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
+              Text('${pos.round() + 1} / ${list.length} · desliza hacia abajo para pasar · toca para elegir', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
             ]),
           ),
           if (frac < 0) const SizedBox.shrink(),
@@ -243,6 +276,14 @@ class _Case extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final th = w * switch (kind) { GalleryKind.vinyl => .018, GalleryKind.cd => .04, GalleryKind.cassette => .06 };
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(left: th * .5, top: th, width: w, height: w * _ratioOf(kind), child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), color: switch (kind) { GalleryKind.cassette => const Color(0xFF5A5D60), GalleryKind.cd => const Color(0xFF0A0B0B), GalleryKind.vinyl => const Color(0xFF2A2623) }))),
+      _face(),
+    ]);
+  }
+
+  Widget _face() {
     final h = w * _ratioOf(kind);
     if (kind == GalleryKind.cassette) {
       // Caja de cassette: plástico claro, bandas superior e inferior iguales y la portada cuadrada centrada.
@@ -255,7 +296,7 @@ class _Case extends StatelessWidget {
           padding: EdgeInsets.all(edge),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(w * .045),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEDEEEF), Color(0xFFB9BCBF), Color(0xFFE2E4E5)]),
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x66EDEEEF), Color(0x33B9BCBF), Color(0x55E2E4E5)]),
             boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
           ),
           child: ClipRRect(
@@ -268,15 +309,15 @@ class _Case extends StatelessWidget {
                   const base = Color(0xFF242527);
                   final top = snap.data?[0] ?? base, bot = snap.data?[1] ?? base;
                   return Column(children: [
-                    Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(top, Colors.black, .3)!, top])), child: const SizedBox.expand())),
+                    Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(top, Colors.black, .12)!, top])), child: const SizedBox.expand())),
                     SizedBox(width: inner, height: inner, child: CoverArt(vinyl: v, radius: 0)),
-                    Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color.lerp(bot, Colors.black, .3)!, bot])), child: const SizedBox.expand())),
+                    Expanded(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color.lerp(bot, Colors.black, .12)!, bot])), child: const SizedBox.expand())),
                   ]);
                 },
               ),
               IgnorePointer(
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x26FFFFFF), Color(0x00FFFFFF), Color(0x0DFFFFFF)], stops: [0, .5, 1])),
+                  decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x14FFFFFF), Color(0x00FFFFFF), Color(0x00FFFFFF)], stops: [0, .5, 1])),
                 ),
               ),
               if (dim > 0) ColoredBox(color: Colors.black.withOpacity(dim)),

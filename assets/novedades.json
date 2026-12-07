@@ -1,5 +1,18 @@
 [
  {
+  "v": "4.34",
+  "titulo": "Galerías rápidas con cuerpo y menú 3D",
+  "agrega": [
+   "Galerías rápidas con el cuerpo de cada medio (CD, casete, disco)",
+   "Al tocar un álbum: Reproducir o Ver artefacto 3D",
+   "Precarga de portadas"
+  ],
+  "quita": [
+   "Portadas de casete opacas",
+   "Galería 3D lenta"
+  ]
+ },
+ {
   "v": "4.33",
   "titulo": "Galerías 3D corregidas y reproductor Technics",
   "agrega": [
