@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../data/cajon.dart';
 import '../data/fetch_bytes.dart';
+import '../data/gallery_mode.dart';
 import '../data/play_mode.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
@@ -38,6 +39,8 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
   int _front = 0;
   final Set<int> _sent = {};
   bool _loading = false;
+  bool _alive = false;
+  Timer? _wd;
   int _gen = 0; // cambia al reiniciar la lista para descartar cargas viejas
   List<Vinyl> _list = const [];
 
@@ -76,9 +79,21 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
     _front = 0;
     _opened = false;
     _wc.runJavaScript("G.init('$_k', ${_list.length})");
+    _wd?.cancel();
+    // Si el visor no responde (WebGL no disponible), se vuelve a la galería normal.
+    _wd = Timer(const Duration(seconds: 10), () {
+      if (mounted && !_alive) setState(() => _failed = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _wd?.cancel();
+    super.dispose();
   }
 
   void _onMsg(String raw) {
+    _alive = true;
     Map<String, dynamic> m;
     try {
       m = jsonDecode(raw) as Map<String, dynamic>;
@@ -114,7 +129,7 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
     try {
       while (mounted && gen == _gen) {
         int? next;
-        for (var d = 0; d <= 10; d++) {
+        for (var d = 0; d <= 5; d++) {
           for (final i in d == 0 ? [_front] : [_front + d, _front - d]) {
             if (i >= 0 && i < _list.length && !_sent.contains(i)) {
               next = i;
@@ -126,11 +141,11 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
         if (next == null) break;
         _sent.add(next);
         final v = _list[next];
-        final cas = widget.kind == GalleryKind.cassette;
+        final lp = widget.kind == GalleryKind.vinyl;
         final r = await Future.wait<String?>([
-          _dataUrl(v.coverUrl, max: 400),
-          cas ? Future.value(null) : _dataUrl(v.labelUrl, max: 256),
-          cas ? Future.value(null) : _dataUrl(backCoverOf(v), max: 256),
+          _dataUrl(v.coverUrl, max: 360),
+          Future.value(null),
+          lp ? _dataUrl(backCoverOf(v), max: 256) : Future.value(null),
         ]);
         final cover = r[0], label = r[1], back = r[2];
         if (!mounted || gen != _gen) return;
@@ -165,7 +180,10 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_failed) return CdGalleryScreen(store: widget.store, cajon: widget.cajon, title: widget.title, kind: widget.kind, mode: widget.mode);
+    if (_failed) {
+      GalleryMode.set3d(_k, false);
+      return CdGalleryScreen(store: widget.store, cajon: widget.cajon, title: widget.title, kind: widget.kind, mode: widget.mode);
+    }
     final cajones = [
       for (final c in Cajon.all)
         if (widget.store.items.any(c.matches)) c,
@@ -173,7 +191,25 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
     final cur = (_front >= 0 && _front < _list.length) ? _list[_front] : null;
     return Scaffold(
       backgroundColor: const Color(0xFF0B0C0D),
-      appBar: AppBar(title: Text(switch (widget.kind) { GalleryKind.cd => 'Bibliotecas · CDs', GalleryKind.cassette => 'Bibliotecas · cassettes', GalleryKind.vinyl => 'Bibliotecas · discos' })),
+      appBar: AppBar(
+        title: Text(switch (widget.kind) { GalleryKind.cd => 'Bibliotecas · CDs', GalleryKind.cassette => 'Bibliotecas · cassettes', GalleryKind.vinyl => 'Bibliotecas · discos' }),
+        actions: [
+          if (widget.only == null)
+            PopupMenuButton<bool>(
+              icon: const Icon(Icons.menu),
+              onSelected: (to3d) async {
+                if (to3d) return;
+                await GalleryMode.set3d(_k, false);
+                if (!context.mounted) return;
+                Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => CdGalleryScreen(store: widget.store, cajon: _cajon, title: widget.title, kind: widget.kind, mode: widget.mode)));
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: false, child: Text('Galería normal')),
+                PopupMenuItem(value: true, child: Text('✓ Galería 3D')),
+              ],
+            ),
+        ],
+      ),
       body: AnimatedBuilder(
         animation: widget.store,
         builder: (context, _) {
@@ -224,17 +260,6 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Text('${_front + 1} / ${_list.length}', style: const TextStyle(fontSize: 12, color: Colors.white54)),
                       const SizedBox(width: 16),
-                      OutlinedButton.icon(
-                        onPressed: widget.kind == GalleryKind.cassette
-                            ? null
-                            : () {
-                                setState(() => _opened = !_opened);
-                                _wc.runJavaScript('G.toggleOpen()');
-                              },
-                        icon: Icon(_opened ? Icons.unarchive_outlined : Icons.archive_outlined, size: 18),
-                        label: Text(_opened ? 'Cerrar' : 'Abrir'),
-                      ),
-                      const SizedBox(width: 8),
                       FilledButton.icon(onPressed: () => _open(cur), icon: const Icon(Icons.play_arrow_rounded), label: const Text('Reproducir')),
                     ]),
                   ]),
