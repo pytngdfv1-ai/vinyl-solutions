@@ -10,7 +10,7 @@ import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
 import '../data/thumb_cache.dart';
 import '../widgets/cover_art.dart';
-import 'gallery3d_screen.dart';
+import 'artifact_view_screen.dart';
 import 'library_actions.dart';
 
 /// Galería de cajas de CD como en una bandeja de tienda: las cajas están paradas en fila hacia el fondo, vistas desde
@@ -96,7 +96,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
             title: const Text('Ver artefacto 3D'),
             onTap: () {
               Navigator.pop(c);
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Gallery3DScreen(store: widget.store, cajon: _cajon, title: v.title, kind: widget.kind, mode: widget.mode, only: v)));
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ArtifactViewScreen(store: widget.store, v: v, kind: widget.kind, mode: widget.mode)));
             },
           ),
         ]),
@@ -172,6 +172,9 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
 }
 
 /// alto / ancho de cada medio: caja de CD, cassette de frente y funda de vinilo (cuadrada).
+double galleryRatio(GalleryKind k) => _ratioOf(k);
+Widget galleryCase(GalleryKind k, Vinyl v, double w) => _Case(kind: k, v: v, w: w);
+
 double _ratioOf(GalleryKind k) => switch (k) { GalleryKind.cd => .855, GalleryKind.cassette => 1.54, GalleryKind.vinyl => 1.0 };
 
 /// Los vinilos pequeños (7 pulgadas) y los sueltos salen más angostos que los LP.
@@ -191,8 +194,9 @@ class _Crate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final w = math.min(c.maxWidth - 40, (c.maxHeight - 150) / _ratioOf(kind) * .86).clamp(200.0, 380.0);
-      final frontTop = c.maxHeight - w * _ratioOf(kind) - 110; // espacio abajo para el texto
+      final ah = c.maxHeight - 100; // zona de cajas; debajo va el texto
+      final w = math.min(c.maxWidth - 40, (ah - 60) / _ratioOf(kind) * .86).clamp(160.0, 380.0);
+      final frontTop = ah - w * _ratioOf(kind) - 12;
       final cx = c.maxWidth / 2;
       final f = pos.floor();
       final frac = pos - f;
@@ -209,7 +213,7 @@ class _Crate extends StatelessWidget {
         onVerticalDragEnd: onEnd,
         onTap: () => onOpen(cur),
         child: Stack(clipBehavior: Clip.hardEdge, children: [
-          ...cards,
+          Positioned(left: 0, right: 0, top: 0, height: ah, child: ClipRect(child: Stack(clipBehavior: Clip.none, children: cards))),
           Positioned(
             left: 16,
             right: 16,
