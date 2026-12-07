@@ -125,9 +125,13 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
         if (next == null) break;
         _sent.add(next);
         final v = _list[next];
-        final cover = await _dataUrl(v.coverUrl);
-        final label = widget.kind == GalleryKind.cassette ? null : await _dataUrl(v.labelUrl, max: 384);
-        final back = widget.kind == GalleryKind.cassette ? null : await _dataUrl(backCoverOf(v));
+        final cas = widget.kind == GalleryKind.cassette;
+        final r = await Future.wait<String?>([
+          _dataUrl(v.coverUrl, max: 400),
+          cas ? Future.value(null) : _dataUrl(v.labelUrl, max: 256),
+          cas ? Future.value(null) : _dataUrl(backCoverOf(v), max: 256),
+        ]);
+        final cover = r[0], label = r[1], back = r[2];
         if (!mounted || gen != _gen) return;
         final small = widget.kind == GalleryKind.vinyl && v.single;
         await _wc.runJavaScript('G.setTex($next, ${jsonEncode(cover)}, ${jsonEncode(label)}, ${jsonEncode(back)}, $small)');
