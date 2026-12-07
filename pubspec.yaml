@@ -13,6 +13,7 @@ dependencies:
   just_audio: ^0.9.40
   audio_service: ^0.18.15
   http: ^1.2.2
+  webview_flutter: ^4.9.0
   xml: ^6.5.0
   flutter_secure_storage: ^9.2.2
   file_picker: ^8.1.2
@@ -36,6 +37,7 @@ flutter:
   assets:
     - assets/icon/
     - assets/novedades.json
+    - assets/viewer/
     - assets/models3d/technics/
     - assets/models3d/cd/
     - assets/models3d/cassette_player/
