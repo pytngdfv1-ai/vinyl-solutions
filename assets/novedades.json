@@ -1,5 +1,16 @@
 [
  {
+  "v": "4.36",
+  "titulo": "Visor de artefacto y galería sin solapes",
+  "agrega": [
+   "Ver artefacto: estuche/funda giratorio con disco o casete que se saca"
+  ],
+  "quita": [
+   "Texto encima de la portada en galerías",
+   "Visor 3D en blanco"
+  ]
+ },
+ {
   "v": "4.35",
   "titulo": "Galerías rápidas con cuerpo y menú 3D",
   "agrega": [
