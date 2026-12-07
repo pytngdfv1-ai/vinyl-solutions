@@ -9,6 +9,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../data/cajon.dart';
 import '../data/fetch_bytes.dart';
 import '../data/gallery_mode.dart';
+import '../data/thumb_cache.dart';
+import 'dart:io';
 import '../data/play_mode.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
@@ -157,9 +159,22 @@ class _Gallery3DScreenState extends State<Gallery3DScreen> {
     }
   }
 
+  /// Portada lista para el visor: se lee la miniatura JPEG ya guardada en disco (sin red ni recodificar).
   Future<String?> _dataUrl(String? url, {int max = 512}) async {
-    if (url == null) return null;
+    if (url == null || url.isEmpty) return null;
     try {
+      File? f;
+      if (url.startsWith('file:')) {
+        f = File(Uri.parse(url).toFilePath());
+      } else {
+        f = await ThumbCache.get(url);
+      }
+      if (f != null && await f.exists()) {
+        final b = await f.readAsBytes();
+        final head = b.length > 4 ? b[0] : 0;
+        final mime = head == 0x89 ? 'png' : 'jpeg';
+        return 'data:image/$mime;base64,${base64Encode(b)}';
+      }
       final bytes = await fetchBytes(url);
       final codec = await ui.instantiateImageCodec(bytes, targetWidth: max);
       final img = (await codec.getNextFrame()).image;
