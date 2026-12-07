@@ -1,5 +1,17 @@
 [
  {
+  "v": "4.39",
+  "titulo": "Galería 3D más rápida y colores fieles",
+  "agrega": [
+   "Portadas leídas del disco (sin volver a descargar)",
+   "Colores reales en las portadas 3D"
+  ],
+  "quita": [
+   "Casete cortado y opaco",
+   "Álbum pasado sobre el título"
+  ]
+ },
+ {
   "v": "4.38",
   "titulo": "Galería 3D con modelos livianos y menú",
   "agrega": [
