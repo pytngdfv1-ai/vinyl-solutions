@@ -84,7 +84,7 @@ class AppAudio extends BaseAudioHandler with SeekHandler {
     LockArt.render(v).then((uri) {
       final cur = mediaItem.value;
       if (uri == null || _dj != null || cur == null || cur.id != id) return;
-      mediaItem.add(cur.copyWith(artUri: uri, artHeaders: const {}));
+      mediaItem.add(cur.copyWith(artUri: uri));
     });
   }
 
