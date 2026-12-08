@@ -1,3 +1,4 @@
+import '../widgets/app_shell.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -37,6 +38,7 @@ class _IpodScreenState extends State<IpodScreen> {
   @override
   void initState() {
     super.initState();
+    AppShell.hide();
     _vol = _ps.player.volume;
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (mounted) setState(() {});
@@ -55,6 +57,7 @@ class _IpodScreenState extends State<IpodScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    AppShell.show();
     super.dispose();
   }
 
