@@ -66,14 +66,14 @@ class LockArt {
 
   static Future<ui.Image?> _cover(String? url) async {
     if (url == null || url.isEmpty) return null;
-    List<int>? bytes;
+    final Uint8List bytes;
     if (url.startsWith('file:')) {
       bytes = await File(Uri.parse(url).toFilePath()).readAsBytes();
     } else {
       final f = await ThumbCache.get(url);
       bytes = f != null ? await f.readAsBytes() : await fetchBytes(url);
     }
-    final codec = await ui.instantiateImageCodec(Uint8List.fromList(bytes), targetWidth: 400);
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 400);
     return (await codec.getNextFrame()).image;
   }
 

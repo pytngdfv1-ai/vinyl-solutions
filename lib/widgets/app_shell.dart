@@ -45,7 +45,7 @@ class AppShell extends StatelessWidget {
       builder: (_, on, __) => ValueListenableBuilder<int>(
         valueListenable: _hidden,
         builder: (_, h, __) {
-          if (!on || h > 0) return child;
+          if (!on || h > 0 || MediaQuery.viewInsetsOf(context).bottom > 0) return child;
           return Column(children: [
             Expanded(child: MediaQuery.removePadding(context: context, removeBottom: true, child: child)),
             const _Bars(),
