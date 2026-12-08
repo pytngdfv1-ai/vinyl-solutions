@@ -1,5 +1,15 @@
 [
  {
+  "v": "4.40",
+  "titulo": "Galería 3D optimizada",
+  "agrega": [
+   "Dibuja solo al moverse (menos batería y calor)",
+   "Resolución y texturas más ligeras, sin reflejos ni niebla",
+   "4 artefactos construidos a la vez"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.39",
   "titulo": "Galería 3D más rápida y colores fieles",
   "agrega": [
