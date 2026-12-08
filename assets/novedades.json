@@ -1,5 +1,17 @@
 [
  {
+  "v": "4.44",
+  "titulo": "Galería: carteles laterales y caja continua",
+  "agrega": [
+   "Carteles verticales: grupo a la izquierda y disco a la derecha",
+   "Cara superior continua en CD y casete"
+  ],
+  "quita": [
+   "Títulos que tapaban cajas",
+   "Esquinas muy redondeadas del casete"
+  ]
+ },
+ {
   "v": "4.43",
   "titulo": "Barra inferior, mini reproductor y gestos",
   "agrega": [
