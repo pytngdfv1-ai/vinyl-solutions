@@ -8,9 +8,7 @@ import '../data/cover_color.dart';
 import '../data/play_mode.dart';
 import '../data/vinyl_store.dart';
 import '../models/vinyl.dart';
-import '../data/gallery_mode.dart';
 import '../data/thumb_cache.dart';
-import 'gallery3d_screen.dart';
 import '../widgets/cover_art.dart';
 import 'library_actions.dart';
 
@@ -109,22 +107,6 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
       backgroundColor: const Color(0xFF0B0C0D),
       appBar: AppBar(
         title: Text(switch (widget.kind) { GalleryKind.cd => 'Bibliotecas · CDs', GalleryKind.cassette => 'Bibliotecas · cassettes', GalleryKind.vinyl => 'Bibliotecas · discos' }),
-        actions: [
-          PopupMenuButton<bool>(
-            icon: const Icon(Icons.menu),
-            onSelected: (to3d) async {
-              if (!to3d) return;
-              final k = switch (widget.kind) { GalleryKind.cd => 'cd', GalleryKind.cassette => 'cass', GalleryKind.vinyl => 'vinyl' };
-              await GalleryMode.set3d(k, true);
-              if (!context.mounted) return;
-              Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => Gallery3DScreen(store: widget.store, cajon: _cajon, title: widget.title, kind: widget.kind, mode: widget.mode)));
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: false, child: Text('✓ Galería normal')),
-              PopupMenuItem(value: true, child: Text('Galería 3D')),
-            ],
-          ),
-        ],
       ),
       body: AnimatedBuilder(
         animation: widget.store,

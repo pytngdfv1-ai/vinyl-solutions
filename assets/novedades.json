@@ -1,5 +1,16 @@
 [
  {
+  "v": "4.41",
+  "titulo": "Entrada directa a galerías",
+  "agrega": [
+   "Al entrar a un reproductor o a Bibliotecas se abre directo la galería"
+  ],
+  "quita": [
+   "Galería 3D y su menú",
+   "Pantalla de cajones previa"
+  ]
+ },
+ {
   "v": "4.40",
   "titulo": "Galería 3D optimizada",
   "agrega": [
