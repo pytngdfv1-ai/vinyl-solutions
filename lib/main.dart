@@ -24,6 +24,7 @@ import 'data/ui_settings.dart';
 import 'data/vinyl_store.dart';
 import 'theme.dart';
 import 'zoom_nav.dart';
+import 'widgets/app_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,7 +77,9 @@ class VinylApp extends StatelessWidget {
       title: 'Mi Biblioteca',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      builder: (context, child) => ZoomNav.root(child ?? const SizedBox()),
+      navigatorKey: AppShell.navKey,
+      navigatorObservers: [AppShell.observer],
+      builder: (context, child) => AppShell(child: ZoomNav.root(child ?? const SizedBox())),
       home: SplashScreen(store: store, ready: ready),
     );
   }

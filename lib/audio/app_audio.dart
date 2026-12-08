@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../data/koofr_settings.dart';
+import 'lock_art.dart';
 import '../data/playlists.dart';
 import '../models/vinyl.dart';
 import 'dj_engine.dart';
@@ -75,15 +76,16 @@ class AppAudio extends BaseAudioHandler with SeekHandler {
       return;
     }
     final i = _ps.player.currentIndex ?? 0;
-    mediaItem.add(_item(
-      id: '${v.id}#$i',
-      title: i < v.tracks.length ? v.tracks[i] : v.title,
-      artist: v.artist,
-      album: v.title,
-      cover: v.coverUrl,
-      duration: _ps.player.duration,
-    ));
+    final id = '${v.id}#$i';
+    final title = i < v.tracks.length ? v.tracks[i] : v.title;
+    mediaItem.add(_item(id: id, title: title, artist: v.artist, album: v.title, cover: v.coverUrl, duration: _ps.player.duration));
     _pushMain();
+    // Pantalla de bloqueo: la carátula muestra el medio (disco, CD o casete) con la portada.
+    LockArt.render(v).then((uri) {
+      final cur = mediaItem.value;
+      if (uri == null || _dj != null || cur == null || cur.id != id) return;
+      mediaItem.add(cur.copyWith(artUri: uri, artHeaders: const {}));
+    });
   }
 
   MediaItem _item({

@@ -1,3 +1,4 @@
+import '../widgets/app_shell.dart';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 
@@ -60,6 +61,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
+    AppShell.hide();
     _ticker = createTicker((t) {
       final dt = (t - _last).inMicroseconds / 1e6;
       _last = t;
@@ -88,6 +90,7 @@ class _CdScreenState extends State<CdScreen> with SingleTickerProviderStateMixin
   @override
   void dispose() {
     _ticker.dispose();
+    AppShell.show();
     super.dispose();
   }
 

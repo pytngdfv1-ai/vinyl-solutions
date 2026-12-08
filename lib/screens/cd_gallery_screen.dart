@@ -11,6 +11,7 @@ import '../models/vinyl.dart';
 import '../data/thumb_cache.dart';
 import '../widgets/cover_art.dart';
 import 'library_actions.dart';
+import 'stage_screen.dart' show DetailSheet;
 
 /// Galería de cajas de CD como en una bandeja de tienda: las cajas están paradas en fila hacia el fondo, vistas desde
 /// arriba. La del frente muestra su portada; detrás solo asoma el borde superior de las siguientes, cada vez más
@@ -36,6 +37,7 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
   double _pos = 0; // índice (fraccionario) de la caja del frente
   double _from = 0, _to = 0;
   int _lastTick = 0;
+  double _zoom = 1, _zoom0 = 1; // pellizco: pocas cajas grandes <-> muchas pequeñas
 
   @override
   void initState() {
@@ -67,9 +69,9 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
       ..forward();
   }
 
-  void _drag(DragUpdateDetails d, int n) {
+  void _drag(double dy, int n) {
     _ac.stop();
-    setState(() => _pos = (_pos + d.delta.dy / 170).clamp(0, math.max(0, n - 1)).toDouble());
+    setState(() => _pos = (_pos + dy / (170 * _zoom)).clamp(0, math.max(0, n - 1)).toDouble());
     final t = _pos.floor();
     if (t != _lastTick) {
       _lastTick = t;
@@ -77,8 +79,8 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
     }
   }
 
-  void _end(DragEndDetails d, int n) {
-    final v = (d.primaryVelocity ?? 0) / 1100; // cajas extra por la velocidad del gesto
+  void _end(double vy, int n) {
+    final v = vy / 1100; // cajas extra por la velocidad del gesto
     _goTo((_pos + v).roundToDouble(), n);
   }
 
@@ -89,6 +91,33 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
       final u = list[i].coverUrl ?? '';
       if (u.isNotEmpty && !u.startsWith('file:') && _warmed.add(u)) ThumbCache.get(u);
     }
+  }
+
+  void _details(Vinyl v) {
+    HapticFeedback.mediumImpact();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF15171A),
+      builder: (_) => DetailSheet(store: widget.store, vinyl: v),
+    );
+  }
+
+  void _bigCover(Vinyl v) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (c) => GestureDetector(
+        onTap: () => Navigator.of(c).pop(),
+        child: Center(
+          child: InteractiveViewer(
+            minScale: 1,
+            maxScale: 4,
+            child: AspectRatio(aspectRatio: 1, child: CoverArt(vinyl: v, radius: 0)),
+          ),
+        ),
+      ),
+    );
   }
 
   void _open(Vinyl v) {
@@ -141,7 +170,19 @@ class _CdGalleryScreenState extends State<CdGalleryScreen> with SingleTickerProv
               Expanded(
                 child: list.isEmpty
                     ? const Center(child: Text('Sin discos aquí', style: TextStyle(color: Colors.white70)))
-                    : _Crate(kind: widget.kind, list: list, pos: _pos.clamp(0, list.length - 1).toDouble(), onDrag: (d) => _drag(d, list.length), onEnd: (d) => _end(d, list.length), onOpen: _open),
+                    : _Crate(
+                        kind: widget.kind,
+                        list: list,
+                        pos: _pos.clamp(0, list.length - 1).toDouble(),
+                        zoom: _zoom,
+                        onZoomStart: () => _zoom0 = _zoom,
+                        onZoom: (sc) => setState(() => _zoom = (_zoom0 * sc).clamp(.55, 1.15)),
+                        onDrag: (dy) => _drag(dy, list.length),
+                        onEnd: (vy) => _end(vy, list.length),
+                        onOpen: _open,
+                        onLong: _details,
+                        onDouble: _bigCover,
+                      ),
               ),
             ]),
           );
@@ -161,37 +202,62 @@ double _ratioOf(GalleryKind k) => switch (k) { GalleryKind.cd => .855, GalleryKi
 double _widthF(GalleryKind k, Vinyl v) => k == GalleryKind.vinyl && v.single ? .62 : 1.0;
 
 class _Crate extends StatelessWidget {
-  const _Crate({required this.kind, required this.list, required this.pos, required this.onDrag, required this.onEnd, required this.onOpen});
+  const _Crate({
+    required this.kind,
+    required this.list,
+    required this.pos,
+    required this.zoom,
+    required this.onZoomStart,
+    required this.onZoom,
+    required this.onDrag,
+    required this.onEnd,
+    required this.onOpen,
+    required this.onLong,
+    required this.onDouble,
+  });
   final GalleryKind kind;
   final List<Vinyl> list;
   final double pos;
-  final void Function(DragUpdateDetails) onDrag;
-  final void Function(DragEndDetails) onEnd;
+  final double zoom;
+  final VoidCallback onZoomStart;
+  final void Function(double) onZoom;
+  final void Function(double) onDrag;
+  final void Function(double) onEnd;
   final void Function(Vinyl) onOpen;
-
-  static const _visibles = 8;
+  final void Function(Vinyl) onLong;
+  final void Function(Vinyl) onDouble;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
       final ah = c.maxHeight - 100; // zona de cajas; debajo va el texto
-      final w = math.min(c.maxWidth - 40, (ah - 60) / _ratioOf(kind) * .86).clamp(160.0, 380.0);
+      final w = math.min(c.maxWidth - 40, (ah - 60) / _ratioOf(kind) * .86).clamp(160.0, 380.0) * zoom;
+      final visibles = (8 / zoom).clamp(6, 15).round();
       final frontTop = ah - w * _ratioOf(kind) - 12;
       final cx = c.maxWidth / 2;
       final f = pos.floor();
       final frac = pos - f;
       final cards = <Widget>[];
       // De atrás hacia adelante: así las cercanas tapan a las lejanas.
-      for (var i = math.min(list.length - 1, f + _visibles); i >= math.max(0, f - 1); i--) {
+      for (var i = math.min(list.length - 1, f + visibles); i >= math.max(0, f - 1); i--) {
         final d = i - pos; // >0 detrás, <0 ya volcada
-        cards.add(_caso(list[i], d, w * _widthF(kind, list[i]), frontTop, cx));
+        cards.add(_caso(list[i], d, w * _widthF(kind, list[i]), frontTop, cx, zoom));
       }
       final cur = list[(pos.round()).clamp(0, list.length - 1)];
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onVerticalDragUpdate: onDrag,
-        onVerticalDragEnd: onEnd,
+        onScaleStart: (_) => onZoomStart(),
+        onScaleUpdate: (d) {
+          if (d.pointerCount >= 2) {
+            onZoom(d.scale);
+          } else {
+            onDrag(d.focalPointDelta.dy);
+          }
+        },
+        onScaleEnd: (d) => onEnd(d.pointerCount == 0 ? d.velocity.pixelsPerSecond.dy : 0),
         onTap: () => onOpen(cur),
+        onDoubleTap: () => onDouble(cur),
+        onLongPress: () => onLong(cur),
         child: Stack(clipBehavior: Clip.hardEdge, children: [
           Positioned(left: 0, right: 0, top: 0, height: ah, child: ClipRect(child: Stack(clipBehavior: Clip.none, children: cards))),
           Positioned(
@@ -203,7 +269,7 @@ class _Crate extends StatelessWidget {
               const SizedBox(height: 2),
               Text('${cur.artist}${cur.yearLabel.isEmpty ? '' : ' · ${cur.yearLabel}'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFFBDB39A))),
               const SizedBox(height: 4),
-              Text('${pos.round() + 1} / ${list.length} · desliza hacia abajo para pasar · toca para reproducir', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
+              Text('${pos.round() + 1} / ${list.length} · desliza hacia abajo para pasar · toca para reproducir · mantén para detalles · pellizca para el tamaño', style: const TextStyle(fontSize: 11, color: Color(0xFF8E8672))),
             ]),
           ),
           if (frac < 0) const SizedBox.shrink(),
@@ -212,7 +278,7 @@ class _Crate extends StatelessWidget {
     });
   }
 
-  Widget _caso(Vinyl v, double d, double w, double frontTop0, double cx) {
+  Widget _caso(Vinyl v, double d, double w, double frontTop0, double cx, double zoom) {
     // Las piezas más bajas (7 pulgadas o cassette) se apoyan en la misma base que las grandes.
     final frontTop = frontTop0 + _ratioOf(kind) * (w / _widthF(kind, v) - w);
     if (d < 0) {
@@ -233,7 +299,7 @@ class _Crate extends StatelessWidget {
     // Detrás: más lejos = más arriba y más pequeña; de las lejanas solo asoma el borde superior.
     final s = math.pow(.935, d).toDouble();
     final step = switch (kind) { GalleryKind.vinyl => 18.0, GalleryKind.cd => 30.0, GalleryKind.cassette => 40.0 }; // espesor: LP < CD < cassette
-    final top = frontTop - step * d * (1 - .045 * d);
+    final top = frontTop - step * zoom * d * (1 - .045 * d);
     final cw = w * s;
     return Positioned(
       left: cx - cw / 2,
