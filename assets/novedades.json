@@ -1,5 +1,16 @@
 [
  {
+  "v": "4.46",
+  "titulo": "Sin resolver: solo datos para Gemini",
+  "agrega": [
+   "La lista para Gemini trae solo año, sello y géneros",
+   "Letras y contraportadas aparecen aparte"
+  ],
+  "quita": [
+   "Discos con solo letras o contraportada en la lista de Gemini"
+  ]
+ },
+ {
   "v": "4.45",
   "titulo": "Centro de agentes: Sin resolver",
   "agrega": [
