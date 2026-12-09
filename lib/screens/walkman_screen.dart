@@ -50,8 +50,6 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
   void initState() {
     super.initState();
     AppShell.hide();
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _loadBattery();
     _loadFace();
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
@@ -71,15 +69,15 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
     _start();
   }
 
-  /// Gira los carretes: el que recoge cinta gira más lento cuanto más grande es su rollo (como en un cassette real).
+  /// Gira los carretes: el rollo grande gira más lento y el chico más rápido (como en un cassette real).
   void _onTick(Duration t) {
     final dt = (t - _last).inMicroseconds / 1e6;
     _last = t;
     if (dt <= 0 || dt > .2) return;
-    final k = _seeking ? 7.0 : 1.0;
-    final rs = 1 - .55 * _prog, rr = .45 + .55 * _prog; // radios relativos de los rollos (suministro / recogida)
-    _angL += 2.6 * k * dt / rs.clamp(.3, 1.0);
-    _angR += 2.6 * k * dt / rr.clamp(.3, 1.0);
+    final k = _seeking ? 6.0 : 1.0;
+    final rs = 1 - .55 * _prog, rr = .45 + .55 * _prog;
+    _angL += 5.0 * k * dt / rs.clamp(.3, 1.0);
+    _angR += 5.0 * k * dt / rr.clamp(.3, 1.0);
     if (mounted) setState(() {});
   }
 
@@ -132,8 +130,6 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
     _timer?.cancel();
     _seek?.cancel();
     _ticker.dispose();
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     AppShell.show();
     super.dispose();
   }
@@ -174,157 +170,82 @@ class _WalkmanScreenState extends State<WalkmanScreen> with SingleTickerProvider
     final prog = dur.inMilliseconds > 0 ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0) : 0.0;
     final low = _battery < .15;
     _prog = prog;
-    final keys = Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-      _Key(icon: Icons.skip_previous, onTap: () => _ps.goTrack(idx - 1)),
-      _Key(icon: Icons.fast_rewind, onHoldStart: () => _startSeek(-1), onHoldEnd: _stopSeek),
-      _Key(icon: _playing ? Icons.pause : Icons.play_arrow, onTap: _toggle, hot: true),
-      _Key(icon: Icons.fast_forward, onHoldStart: () => _startSeek(1), onHoldEnd: _stopSeek),
-      _Key(icon: Icons.skip_next, onTap: () => _ps.goTrack(idx + 1)),
-    ]);
-    final cassette = LayoutBuilder(builder: (context, c) {
-      const ar = 1.6;
-      final w = math.min(c.maxWidth, c.maxHeight * ar), h = w / ar;
-      return Center(
-        child: SizedBox(
-          width: w,
-          height: h,
-          child: CustomPaint(painter: _CassettePainter(_angL, _angR, prog, v.hue, _cover, '${v.title} – ${v.artist}', '${idx + 1}/${v.tracks.length}')),
-        ),
-      );
-    });
-    final panel = Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(title, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
-      Text(v.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-      const SizedBox(height: 10),
-      Row(children: [
-        Text(_fmt(pos), style: const TextStyle(color: Colors.white70, fontSize: 11)),
-        const SizedBox(width: 8),
-        Expanded(child: LinearProgressIndicator(value: prog, minHeight: 4, color: const Color(0xFFF0A540), backgroundColor: Colors.white12)),
-        const SizedBox(width: 8),
-        Text(_fmt(dur), style: const TextStyle(color: Colors.white70, fontSize: 11)),
-      ]),
-      const SizedBox(height: 14),
-      keys,
-      const SizedBox(height: 10),
-      InkWell(
-        onTap: _newBatteries,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(low ? Icons.battery_alert : Icons.battery_full, size: 18, color: low ? Colors.redAccent : Colors.white70),
-            const SizedBox(width: 4),
-            Text('${(_battery * 100).round()}%', style: TextStyle(color: low ? Colors.redAccent : Colors.white54, fontSize: 11)),
-          ]),
-        ),
-      ),
-    ]);
     return Scaffold(
       backgroundColor: const Color(0xFF101014),
-      body: SafeArea(
-        child: Stack(children: [
-          Row(children: [
-            Expanded(flex: 6, child: Padding(padding: const EdgeInsets.fromLTRB(56, 8, 8, 8), child: cassette)),
-            Expanded(flex: 5, child: Padding(padding: const EdgeInsets.fromLTRB(8, 8, 24, 8), child: panel)),
+      appBar: AppBar(backgroundColor: Colors.transparent, title: Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      body: Column(children: [
+        Expanded(
+          child: Center(
+            child: LayoutBuilder(builder: (context, c) {
+              const ar = 720 / 980;
+              // El Walkman se ve acostado (girado 90°) dentro de la pantalla vertical: más pequeño.
+              final w = math.min((c.maxWidth - 32) * ar, c.maxHeight - 10);
+              final h = w / ar;
+              return RotatedBox(quarterTurns: 1, child: SizedBox(
+                width: w,
+                height: h,
+                child: Stack(children: [
+                  Positioned.fill(child: Image.asset('assets/models3d/walkman_front.webp', fit: BoxFit.fill, filterQuality: FilterQuality.high)),
+                  // Ventana del cassette: carretes que giran y contador
+                  Positioned(
+                    left: w * .262,
+                    top: h * .366,
+                    width: w * .232,
+                    height: h * .434,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(w * .01),
+                      child: Container(
+                        color: const Color(0xFF1B1B1E),
+                        child: CustomPaint(
+                          painter: _WindowPainter(_angL, _angR, prog, '${idx + 1}/${v.tracks.length}', '${v.title} – ${v.artist}', _cover, v.hue),
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
+              ));
+            }),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+          child: Column(children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(v.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            const SizedBox(height: 6),
+            Row(children: [
+              Text(_fmt(pos), style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              const SizedBox(width: 8),
+              Expanded(child: LinearProgressIndicator(value: prog, minHeight: 4, color: const Color(0xFFF0A540), backgroundColor: Colors.white12)),
+              const SizedBox(width: 8),
+              Text(_fmt(dur), style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            ]),
           ]),
-          Positioned(left: 4, top: 4, child: IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white70), onPressed: () => Navigator.of(context).maybePop())),
-        ]),
-      ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            _Key(icon: Icons.skip_previous, onTap: () => _ps.goTrack(idx - 1)),
+            _Key(icon: Icons.fast_rewind, onHoldStart: () => _startSeek(-1), onHoldEnd: _stopSeek),
+            _Key(icon: _playing ? Icons.pause : Icons.play_arrow, onTap: _toggle, hot: true),
+            _Key(icon: Icons.fast_forward, onHoldStart: () => _startSeek(1), onHoldEnd: _stopSeek),
+            _Key(icon: Icons.skip_next, onTap: () => _ps.goTrack(idx + 1)),
+            InkWell(
+              onTap: _newBatteries,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(low ? Icons.battery_alert : Icons.battery_full, color: low ? Colors.redAccent : Colors.white70),
+                  Text('${(_battery * 100).round()}%', style: TextStyle(color: low ? Colors.redAccent : Colors.white54, fontSize: 10)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
-}
-
-/// Cassette de frente en horizontal: etiqueta arriba, ventana con los dos carretes girando y la cinta entre ellos.
-class _CassettePainter extends CustomPainter {
-  _CassettePainter(this.angL, this.angR, this.prog, this.hue, this.cover, this.label, this.counter);
-  final double angL, angR, prog, hue;
-  final ui.Image? cover;
-  final String label, counter;
-
-  @override
-  void paint(Canvas c, Size s) {
-    final W = s.width, H = s.height;
-    final body = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(W * .03));
-    final tint = HSLColor.fromAHSL(1, hue % 360, .35, .22).toColor();
-    c.drawRRect(body, Paint()..shader = LinearGradient(colors: [tint.withOpacity(1), const Color(0xFF0E0E11)], begin: Alignment.topLeft, end: Alignment.bottomRight).createShader(Offset.zero & s));
-    c.drawRRect(body, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = const Color(0xFF55555C));
-    // etiqueta
-    final lab = RRect.fromRectAndRadius(Rect.fromLTWH(W * .07, H * .06, W * .86, H * .26), Radius.circular(W * .012));
-    c.drawRRect(lab, Paint()..color = HSLColor.fromAHSL(1, hue % 360, .28, .9).toColor());
-    if (cover != null) {
-      c.save();
-      c.clipRRect(lab);
-      final box = Rect.fromLTWH(W * .07, H * .06, W * .20, H * .26);
-      final k = math.max(box.width / cover!.width, box.height / cover!.height);
-      c.drawImageRect(cover!, Rect.fromLTWH(0, 0, cover!.width.toDouble(), cover!.height.toDouble()),
-          Rect.fromCenter(center: box.center, width: cover!.width * k, height: cover!.height * k), Paint()..filterQuality = FilterQuality.medium);
-      c.restore();
-    }
-    c.drawLine(Offset(W * .30, H * .06), Offset(W * .30, H * .32), Paint()..color = const Color(0x66D04040)..strokeWidth = 1);
-    final tp = TextPainter(
-      text: TextSpan(text: label, style: TextStyle(fontSize: H * .075, fontFamily: 'cursive', fontWeight: FontWeight.w700, color: const Color(0xFF1F3C88))),
-      textDirection: TextDirection.ltr,
-      maxLines: 2,
-      ellipsis: '…',
-    )..layout(maxWidth: W * .58);
-    tp.paint(c, Offset(W * .33, H * .19 - tp.height / 2));
-    final ct = TextPainter(text: TextSpan(text: counter, style: TextStyle(color: const Color(0xFF3B3B3B), fontSize: H * .06, fontWeight: FontWeight.w800)), textDirection: TextDirection.ltr)..layout();
-    ct.paint(c, Offset(W * .91 - ct.width, H * .09));
-    // ventana
-    final win = Rect.fromLTWH(W * .16, H * .38, W * .68, H * .42);
-    final wr = RRect.fromRectAndRadius(win, Radius.circular(H * .05));
-    c.drawRRect(wr, Paint()..shader = const LinearGradient(colors: [Color(0xFF2B2B31), Color(0xFF0A0A0D)], begin: Alignment.topLeft, end: Alignment.bottomRight).createShader(win));
-    c.save();
-    c.clipRRect(wr);
-    final cy = win.center.dy;
-    final hub = H * .075;
-    final rMin = hub * 1.35, rMax = win.height * .48;
-    final rs = rMax - (rMax - rMin) * prog; // suministro (izquierda) se vacía
-    final rr = rMin + (rMax - rMin) * prog; // recogida (derecha) se llena
-    final pl = Offset(W * .31, cy), pr = Offset(W * .69, cy);
-    final tape = Paint()..color = const Color(0xFF3B2A20);
-    c.drawCircle(pl, rs, tape);
-    c.drawCircle(pr, rr, tape);
-    // cinta tensa entre los rollos (parte baja)
-    c.drawLine(Offset(pl.dx, pl.dy + rs), Offset(pr.dx, pr.dy + rr), Paint()..color = const Color(0xFF3B2A20)..strokeWidth = 2.5);
-    void reel(Offset p, double ang) {
-      c.drawCircle(p, hub * 1.18, Paint()..color = const Color(0xFFE9E9EC));
-      c.drawCircle(p, hub * .92, Paint()..color = const Color(0xFF0A0A0C));
-      for (var i = 0; i < 6; i++) {
-        final a = ang + i * math.pi / 3;
-        c.drawLine(p + Offset(math.cos(a), math.sin(a)) * hub * .55, p + Offset(math.cos(a), math.sin(a)) * hub * 1.0,
-            Paint()..color = const Color(0xFFE9E9EC)..strokeWidth = math.max(2.0, hub * .22)..strokeCap = StrokeCap.butt);
-      }
-      c.drawCircle(p, hub * .22, Paint()..color = const Color(0xFF55555C));
-    }
-    reel(pl, angL);
-    reel(pr, angR);
-    c.drawPath(
-        Path()
-          ..moveTo(win.left, win.top + win.height * .35)
-          ..lineTo(win.right, win.top)
-          ..lineTo(win.right, win.top + win.height * .2)
-          ..lineTo(win.left, win.top + win.height * .6)
-          ..close(),
-        Paint()..color = const Color(0x14FFFFFF));
-    c.restore();
-    c.drawRRect(wr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0xFF55555C));
-    // base trapezoidal
-    final base = Path()
-      ..moveTo(W * .22, H * .86)
-      ..lineTo(W * .78, H * .86)
-      ..lineTo(W * .72, H * .97)
-      ..lineTo(W * .28, H * .97)
-      ..close();
-    c.drawPath(base, Paint()..color = const Color(0xFF0E0E11));
-    c.drawPath(base, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = const Color(0xFF44444A));
-    for (final p in [Offset(W * .05, H * .06), Offset(W * .95, H * .06), Offset(W * .05, H * .94), Offset(W * .95, H * .94)]) {
-      c.drawCircle(p, H * .018, Paint()..color = const Color(0xFF7A7A82));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CassettePainter o) => o.angL != angL || o.angR != angR || o.prog != prog || o.counter != counter || o.label != label || o.cover != cover || o.hue != hue;
 }
 
 class _Key extends StatelessWidget {
@@ -352,4 +273,97 @@ class _Key extends StatelessWidget {
       ),
     );
   }
+}
+
+class _WindowPainter extends CustomPainter {
+  _WindowPainter(this.angle, this.angle2, this.prog, this.counter, this.label, this.cover, this.hue);
+  final double angle, angle2, prog, hue;
+  final String counter, label;
+  final ui.Image? cover;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final W = s.width, H = s.height;
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF17171B));
+    // Papel de la etiqueta (borde izquierdo), con el título escrito de arriba abajo.
+    final paperW = W * .30;
+    c.drawRect(Rect.fromLTWH(0, 0, paperW, H), Paint()..color = HSLColor.fromAHSL(1, hue % 360, .28, .88).toColor());
+    c.drawLine(Offset(paperW * .22, 0), Offset(paperW * .22, H), Paint()..color = const Color(0x66D04040)..strokeWidth = 1);
+    c.save();
+    c.translate(paperW * .5, H * .04);
+    c.rotate(math.pi / 2);
+    final tp = TextPainter(
+      text: TextSpan(text: label, style: TextStyle(fontSize: paperW * .5, fontFamily: 'cursive', fontWeight: FontWeight.w700, color: const Color(0xFF1F3C88))),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: H * .8);
+    tp.paint(c, Offset(0, -tp.height / 2));
+    c.restore();
+    // Franjas rojas y blancas a ambos lados de la ventana de cinta.
+    final tint = HSLColor.fromAHSL(1, hue % 360, .65, .48).toColor();
+    void stripes(double x0, double x1) {
+      final area = Rect.fromLTWH(x0, 0, x1 - x0, H);
+      if (cover != null) {
+        c.save();
+        c.clipRect(area);
+        final k = math.max(area.width / cover!.width, area.height / cover!.height);
+        c.drawImageRect(cover!, Rect.fromLTWH(0, 0, cover!.width.toDouble(), cover!.height.toDouble()),
+            Rect.fromCenter(center: area.center, width: cover!.width * k, height: cover!.height * k), Paint()..filterQuality = FilterQuality.low);
+        c.restore();
+      }
+      final n = 4;
+      final sw = (x1 - x0) / (n * 2);
+      for (var i = 0; i < n; i++) {
+        c.drawRect(Rect.fromLTWH(x0 + sw * 2 * i, 0, sw, H), Paint()..color = tint.withOpacity(cover != null ? .55 : 1));
+      }
+    }
+    stripes(paperW, W * .40);
+    stripes(W * .93, W);
+    // Ventana oscura brillante con los carretes.
+    final win = Rect.fromLTWH(W * .40, H * .05, W * .53, H * .90);
+    final wr = RRect.fromRectAndRadius(win, Radius.circular(W * .03));
+    c.drawRRect(wr, Paint()..shader = const LinearGradient(colors: [Color(0xFF2B2B31), Color(0xFF0E0E11)], begin: Alignment.topLeft, end: Alignment.bottomRight).createShader(win));
+    c.save();
+    c.clipRRect(wr);
+    final cx = win.center.dx;
+    final r = win.width * .40;
+    for (final top in [true, false]) {
+      final p = Offset(cx, top ? H * .27 : H * .73);
+      final wound = top ? (1 - .35 * prog) : (.65 + .35 * prog);
+      c.drawCircle(p, r * 1.25 * wound, Paint()..color = const Color(0xFF3B2A20));
+      c.drawCircle(p, r, Paint()..color = const Color(0xFF0A0A0C));
+      c.drawCircle(p, r * .86, Paint()..style = PaintingStyle.stroke..strokeWidth = r * .06..color = const Color(0xFF35353B));
+      // tres dientes en Y
+      for (var i = 0; i < 3; i++) {
+        final a = (top ? angle : angle2) + i * 2 * math.pi / 3 - math.pi / 2;
+        c.drawLine(p, p + Offset(math.cos(a), math.sin(a)) * r * .62, Paint()..color = const Color(0xFFEDEDEF)..strokeWidth = math.max(1.5, r * .16)..strokeCap = StrokeCap.round);
+      }
+      c.drawCircle(p, r * .14, Paint()..color = const Color(0xFF0A0A0C));
+    }
+    // Reflejo diagonal
+    c.drawPath(
+        Path()
+          ..moveTo(win.left, win.top + H * .25)
+          ..lineTo(win.right, win.top + H * .02)
+          ..lineTo(win.right, win.top + H * .22)
+          ..lineTo(win.left, win.top + H * .5)
+          ..close(),
+        Paint()..color = const Color(0x14FFFFFF));
+    c.restore();
+    c.drawRRect(wr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = const Color(0xFF55555C));
+    // Contador sobre el papel
+    final ct = TextPainter(
+      text: TextSpan(text: counter, style: TextStyle(color: const Color(0xFF3B3B3B), fontSize: paperW * .3, fontWeight: FontWeight.w800)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    c.save();
+    c.translate(paperW * .62, H * .98);
+    c.rotate(-math.pi / 2);
+    ct.paint(c, Offset(0, -ct.height / 2));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _WindowPainter o) => o.angle != angle || o.angle2 != angle2 || o.prog != prog || o.counter != counter || o.label != label || o.cover != cover || o.hue != hue;
 }
