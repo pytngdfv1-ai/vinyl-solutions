@@ -1,5 +1,16 @@
 [
  {
+  "v": "4.47",
+  "titulo": "Walkman en horizontal",
+  "agrega": [
+   "Reproductor Walkman en pantalla horizontal",
+   "Carretes grandes que giran al reproducir; el rollo se vacía y se llena según avanza"
+  ],
+  "quita": [
+   "Ventana pequeña de la foto del Walkman"
+  ]
+ },
+ {
   "v": "4.46",
   "titulo": "Sin resolver: solo datos para Gemini",
   "agrega": [
