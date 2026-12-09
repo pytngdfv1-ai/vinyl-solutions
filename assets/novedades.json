@@ -1,5 +1,16 @@
 [
  {
+  "v": "4.48",
+  "titulo": "Walkman acostado",
+  "agrega": [
+   "El Walkman se ve horizontal y más pequeño con el teléfono en vertical",
+   "Carretes que giran visiblemente al reproducir y más rápido al avanzar o rebobinar"
+  ],
+  "quita": [
+   "Pantalla horizontal de 4.47"
+  ]
+ },
+ {
   "v": "4.47",
   "titulo": "Walkman en horizontal",
   "agrega": [
