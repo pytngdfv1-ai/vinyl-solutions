@@ -1,5 +1,14 @@
 [
  {
+  "v": "4.45",
+  "titulo": "Centro de agentes: Sin resolver",
+  "agrega": [
+   "Pestaña «Sin resolver»: lo que los agentes de letras y datos no lograron",
+   "Botón para copiar la lista y abrir Gemini"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.44",
   "titulo": "Galería: carteles laterales y caja continua",
   "agrega": [

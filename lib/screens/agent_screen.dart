@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/agent_index.dart';
 import '../data/album_json.dart';
@@ -37,6 +38,7 @@ class _AgentScreenState extends State<AgentScreen> {
   Map<String, dynamic> _estado = {};
   List<dynamic> _hist = [];
   List<Map<String, dynamic>> _faltas = [];
+  List<Map<String, dynamic>> _sinResolver = [];
 
   @override
   void initState() {
@@ -104,7 +106,7 @@ class _AgentScreenState extends State<AgentScreen> {
     });
     _diag = '';
     await _detectFolder();
-    final r = await Future.wait([_read('informe.md'), _read('pendientes.md'), _read('estado.json'), _read('historial.json')]);
+    final r = await Future.wait([_read('informe.md'), _read('pendientes.md'), _read('estado.json'), _read('historial.json'), _read('sin_resolver.json')]);
     final idx = await AgentIndex.entries(refresh: true);
     if (!mounted) return;
     setState(() {
@@ -124,6 +126,16 @@ class _AgentScreenState extends State<AgentScreen> {
       } catch (_) {
         _hist = [];
       }
+      try {
+        final j = r[4] == null ? <String, dynamic>{} : jsonDecode(r[4]!) as Map<String, dynamic>;
+        _sinResolver = [
+          for (final k in const ['letras', 'datos'])
+            for (final e in (j[k] as List? ?? const []))
+              if (e is Map) {...Map<String, dynamic>.from(e), 'agente': k},
+        ];
+      } catch (_) {
+        _sinResolver = [];
+      }
       _loading = false;
       if (r.every((x) => x == null)) {
         _error = 'No encuentro la carpeta _agente en tu nube (probé: ${_folders.where((f) => f.isNotEmpty).join(', ')}).\n'
@@ -135,7 +147,7 @@ class _AgentScreenState extends State<AgentScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 7,
+      length: 8,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Centro de agentes'),
@@ -148,6 +160,7 @@ class _AgentScreenState extends State<AgentScreen> {
             Tab(text: 'Tareas'),
             Tab(text: 'Ejecutar'),
             Tab(text: 'Pedidos'),
+            Tab(text: 'Sin resolver'),
           ]),
         ),
         body: _loading
@@ -160,12 +173,55 @@ class _AgentScreenState extends State<AgentScreen> {
                 _tareas(),
                 _ejecutar(),
                 const PedidosTab(),
+                _sinResolverTab(),
               ]),
       ),
     );
   }
 
   Widget _msg(String t) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(t, textAlign: TextAlign.center)));
+
+  // ---- Sin resolver: lo que los agentes de letras y datos no lograron ----
+  String _textoGemini() {
+    final lista = _sinResolver.take(40).map((e) => '- ${e['artista']} – ${e['titulo']} (falta: ${(e['falta'] as List).join(', ')})').join('\n');
+    return 'Completa los datos de estos álbumes de mi biblioteca (Mi Biblioteca). Busca en la web fuentes fiables (Wikipedia, MusicBrainz, Discogs) '
+        'y responde SOLO un JSON para agregar a agent/datos_manuales_web.json del repo pytngdfv1-ai/mi-biblioteca-agentes. '
+        'Cada elemento: {"artista":"","album":"","año":1980 (AÑO DE LA EDICIÓN ORIGINAL, no reediciones),"sello":"","generos":["",""],"fuente":""}. '
+        'Usa el artista y el álbum tal cual aparecen en la lista. Si no estás seguro de un dato, omítelo.\n\n$lista';
+  }
+
+  Future<void> _copiarGemini({bool abrir = false}) async {
+    await Clipboard.setData(ClipboardData(text: _textoGemini()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(abrir ? 'Copiado. Pégalo en Gemini.' : 'Copiado (${_sinResolver.length > 40 ? 40 : _sinResolver.length} álbumes).')));
+    if (abrir) {
+      try {
+        await launchUrl(Uri.parse('https://gemini.google.com/app'), mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    }
+  }
+
+  Widget _sinResolverTab() {
+    if (_sinResolver.isEmpty) return _msg('Nada sin resolver. Los agentes de letras y datos dejan aquí lo que no lograron.');
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text('Sin resolver (${_sinResolver.length})', style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.amber)),
+      const SizedBox(height: 4),
+      const Text('Lo que los agentes de letras y datos no lograron. Copia, pégalo en Gemini y pásale la respuesta a Claude.', style: TextStyle(fontSize: 12)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        FilledButton.icon(onPressed: () => _copiarGemini(abrir: true), icon: const Icon(Icons.auto_awesome), label: const Text('Copiar y abrir Gemini')),
+        OutlinedButton.icon(onPressed: _copiarGemini, icon: const Icon(Icons.copy), label: const Text('Solo copiar')),
+      ]),
+      const SizedBox(height: 8),
+      for (final e in _sinResolver)
+        ListTile(
+          dense: true,
+          leading: Icon(e['agente'] == 'letras' ? Icons.lyrics_outlined : Icons.edit_note, size: 20),
+          title: Text('${e['artista']} – ${e['titulo']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text('Falta: ${(e['falta'] as List).join(', ')} · intentos: ${e['intentos'] ?? 1}', style: const TextStyle(fontSize: 12)),
+        ),
+    ]);
+  }
 
   // ---- Resumen ----
   Widget _resumen() {
