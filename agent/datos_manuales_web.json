@@ -1,175 +1,204 @@
 [
- {
-  "artista": "Brujería",
-  "album": "Raza odiada",
-  "año": 1995,
-  "sello": "Roadrunner",
-  "generos": [
-   "Grindcore",
-   "Death metal",
-   "Groove metal",
-   "Sludge metal"
-  ],
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Attaque 77",
-  "album": "El cielo puede esperar",
-  "año": 1990,
-  "sello": "Radio Trípoli",
-  "generos": [
-   "Punk rock",
-   "Pop punk"
-  ],
-  "pais": "Argentina",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "2 Minutos",
-  "album": "Valentín Alsina",
-  "año": 1994,
-  "generos": [
-   "Punk rock",
-   "Street punk"
-  ],
-  "pais": "Argentina",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Café Tacvba",
-  "album": "Cuatro caminos",
-  "año": 2003,
-  "sello": "Universal Music México",
-  "generos": [
-   "Pop rock",
-   "Latin alternative"
-  ],
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Café Tacvba",
-  "album": "Re",
-  "año": 1994,
-  "sello": "Warner Music México",
-  "generos": [
-   "Latin alternative",
-   "Rock en español",
-   "Norteño"
-  ],
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Gustavo Cerati",
-  "album": "Ahí vamos",
-  "año": 2006,
-  "sello": "Sony BMG",
-  "generos": [
-   "Alternative rock",
-   "Power pop",
-   "Pop rock",
-   "Post-grunge",
-   "Hard rock"
-  ],
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Attaque 77",
-  "album": "Antihumano",
-  "año": 2003,
-  "generos": [
-   "Punk rock",
-   "Alternative rock",
-   "Pop punk"
-  ],
-  "pais": "Argentina",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Attaque 77",
-  "album": "Ángeles caídos",
-  "año": 1992,
-  "generos": [
-   "Punk rock",
-   "Alternative rock",
-   "Pop punk"
-  ],
-  "pais": "Argentina",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Divididos",
-  "album": "La era de la boludez",
-  "año": 1993,
-  "sello": "PolyGram",
-  "generos": [
-   "Hard rock",
-   "Rock psicodélico",
-   "Rock argentino"
-  ],
-  "pais": "Argentina",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Fito Páez",
-  "album": "Giros",
-  "año": 1985,
-  "pais": "Argentina",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Coldplay",
-  "album": "Parachutes",
-  "año": 2000,
-  "sello": "Parlophone",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Coldplay",
-  "album": "A Rush of Blood to the Head",
-  "año": 2002,
-  "sello": "Parlophone",
-  "generos": [
-   "Alternative rock",
-   "Post-Britpop",
-   "Indie rock"
-  ],
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "Coldplay",
-  "album": "Mylo Xyloto",
-  "año": 2011,
-  "sello": "Parlophone",
-  "generos": [
-   "Alternative rock",
-   "Pop rock",
-   "Dance-rock",
-   "New wave"
-  ],
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "The Doors",
-  "album": "Morrison Hotel",
-  "año": 1970,
-  "sello": "Elektra",
-  "generos": [
-   "Blues rock",
-   "Psicodelia",
-   "R&B"
-  ],
-  "pais": "Estados Unidos",
-  "fuente": "Wikipedia"
- },
- {
-  "artista": "AC/DC",
-  "album": "Who Made Who",
-  "año": 1986,
-  "sello": "Albert",
-  "generos": [
-   "Hard rock"
-  ],
-  "pais": "Australia",
-  "fuente": "Wikipedia"
- }
+  {
+    "artista": "Brujería",
+    "album": "Raza odiada",
+    "año": "2007",
+    "sello": "Roadrunner Records",
+    "generos": [
+      "Grindcore",
+      "Death metal",
+      "Groove metal",
+      "Sludge metal"
+    ],
+    "fuente": "Wikipedia",
+    "country": "US",
+    "cover": "https://coverartarchive.org/release/6550e30b-d7d7-4524-b099-2fde6e572b50/front-500"
+  },
+  {
+    "artista": "Attaque 77",
+    "album": "El cielo puede esperar",
+    "año": "1991",
+    "sello": "Radio Trípoli",
+    "generos": [
+      "Punk rock",
+      "Pop punk"
+    ],
+    "pais": "AR",
+    "fuente": "Wikipedia",
+    "cover": "https://coverartarchive.org/release/f23dc1e5-8a41-4940-a63e-5e8c19752225/front-500"
+  },
+  {
+    "artista": "2 Minutos",
+    "album": "Valentín Alsina",
+    "año": "1994",
+    "generos": [
+      "Punk rock",
+      "Street punk"
+    ],
+    "pais": "AR",
+    "fuente": "Wikipedia",
+    "label": "Polydor",
+    "genre": "Punk",
+    "cover": "https://coverartarchive.org/release/83fb6c4b-c040-4d75-a0a2-426db855bf4a/front-500"
+  },
+  {
+    "artista": "Café Tacvba",
+    "album": "Cuatro caminos",
+    "año": "2003",
+    "sello": "MCA Records",
+    "generos": [
+      "Pop rock",
+      "Latin alternative"
+    ],
+    "fuente": "Wikipedia",
+    "country": "MX",
+    "cover": "https://coverartarchive.org/release/3f7202ed-f84c-4011-8f3a-0ff2857d63f4/front-500"
+  },
+  {
+    "artista": "Café Tacvba",
+    "album": "Re",
+    "año": "1994",
+    "sello": "Warner Music México",
+    "generos": [
+      "Latin alternative",
+      "Rock en español",
+      "Norteño"
+    ],
+    "fuente": "Wikipedia",
+    "country": "MX",
+    "cover": "https://coverartarchive.org/release/c07c0e12-e8e4-416d-bad2-6458aee6c0d8/front-500"
+  },
+  {
+    "artista": "Gustavo Cerati",
+    "album": "Ahí vamos",
+    "año": "2006",
+    "sello": "Ariola",
+    "generos": [
+      "Alternative rock",
+      "Power pop",
+      "Pop rock",
+      "Post-grunge",
+      "Hard rock"
+    ],
+    "fuente": "Wikipedia",
+    "country": "AR",
+    "cover": "https://coverartarchive.org/release/4eefe27f-db8f-4466-8984-f920f82e65ff/front-500"
+  },
+  {
+    "artista": "Attaque 77",
+    "album": "Antihumano",
+    "año": "2003",
+    "generos": [
+      "Punk rock",
+      "Alternative rock",
+      "Pop punk"
+    ],
+    "pais": "AR",
+    "fuente": "Wikipedia",
+    "label": "BMG Argentina",
+    "cover": "https://coverartarchive.org/release/ed6e5834-5b7d-4653-a43e-250a98681131/front-500"
+  },
+  {
+    "artista": "Attaque 77",
+    "album": "Ángeles caídos",
+    "año": "1992",
+    "generos": [
+      "Punk rock",
+      "Alternative rock",
+      "Pop punk"
+    ],
+    "pais": "AR",
+    "fuente": "Wikipedia",
+    "label": "Radio Trípoli",
+    "cover": "https://coverartarchive.org/release/08c07915-23e8-403c-a28e-7f68e018f06e/front-500"
+  },
+  {
+    "artista": "Divididos",
+    "album": "La era de la boludez",
+    "año": "1993",
+    "sello": "Polydor",
+    "generos": [
+      "Hard rock",
+      "Rock psicodélico",
+      "Rock argentino"
+    ],
+    "pais": "AR",
+    "fuente": "Wikipedia",
+    "cover": "https://coverartarchive.org/release/e28243e0-d42c-447e-8675-867ae1a4d6cc/front-500"
+  },
+  {
+    "artista": "Fito Páez",
+    "album": "Giros",
+    "año": "1991",
+    "pais": "AR",
+    "fuente": "Wikipedia",
+    "label": "EMI",
+    "cover": "https://coverartarchive.org/release/280783d8-4a77-4509-ba08-fb7d150a3a80/front-500"
+  },
+  {
+    "artista": "Coldplay",
+    "album": "Parachutes",
+    "año": "2013",
+    "sello": "Parlophone",
+    "fuente": "Wikipedia",
+    "genre": "Reissue",
+    "cover": "https://coverartarchive.org/release/c1b0fac7-e1db-485a-8367-5472b561f02b/front-500",
+    "country": "AU"
+  },
+  {
+    "artista": "Coldplay",
+    "album": "A Rush of Blood to the Head",
+    "año": "2008",
+    "sello": "Capitol Records",
+    "generos": [
+      "Alternative rock",
+      "Post-Britpop",
+      "Indie rock"
+    ],
+    "fuente": "Wikipedia",
+    "country": "US",
+    "cover": "https://coverartarchive.org/release/77dc30c7-587b-4b67-9cfb-1fd446b8eeb5/front-500"
+  },
+  {
+    "artista": "Coldplay",
+    "album": "Mylo Xyloto",
+    "año": "2011",
+    "sello": "Parlophone",
+    "generos": [
+      "Alternative rock",
+      "Pop rock",
+      "Dance-rock",
+      "New wave"
+    ],
+    "fuente": "Wikipedia",
+    "country": "JP",
+    "cover": "https://coverartarchive.org/release/0f26e8f3-b85c-457e-8893-5cd1edaa19a2/front-500",
+    "genre": "Rock"
+  },
+  {
+    "artista": "The Doors",
+    "album": "Morrison Hotel",
+    "año": "1986",
+    "sello": "Elektra",
+    "generos": [
+      "Blues rock",
+      "Psicodelia",
+      "R&B"
+    ],
+    "pais": "JP",
+    "fuente": "Wikipedia",
+    "cover": "https://coverartarchive.org/release/269259fb-0f0d-48a6-9e43-bf5fe862d971/front-500"
+  },
+  {
+    "artista": "AC/DC",
+    "album": "Who Made Who",
+    "año": "1986",
+    "sello": "Atlantic",
+    "generos": [
+      "Hard rock"
+    ],
+    "pais": "DE",
+    "fuente": "Wikipedia",
+    "cover": "https://coverartarchive.org/release/c15fce30-cf2b-448f-ac2d-061619452a91/front-500"
+  }
 ]
