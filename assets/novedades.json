@@ -1,5 +1,15 @@
 [
  {
+  "v": "4.50",
+  "titulo": "Información: copiar letras y autoguardado",
+  "agrega": [
+   "Las letras se pueden seleccionar y copiar (botón Copiar)",
+   "Los cambios en la ficha se guardan solos en la nube a los 2 s y al salir",
+   "Botón nube: guarda y pide al agente que atienda ese disco primero"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.49",
   "titulo": "Letras: aviso corregido",
   "agrega": [
