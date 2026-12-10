@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.49",
+  "titulo": "Letras: aviso corregido",
+  "agrega": [
+   "Si un disco figura «Falta: letras» pero la letra existe, la app la guarda en la nube y quita el aviso"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.48",
   "titulo": "Walkman acostado",
   "agrega": [

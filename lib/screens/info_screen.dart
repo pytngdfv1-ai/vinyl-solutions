@@ -101,6 +101,21 @@ class _InfoScreenState extends State<InfoScreen> with WidgetsBindingObserver {
     if (jy > 0 && jy != v.year) await widget.store?.setMeta(v.id, year: jy);
     if (mounted) setState(() => _loading = false);
     WidgetsBinding.instance.addPostFrameCallback((_) => _goFocus());
+    unawaited(_sincronizarLetras());
+  }
+
+  static final Set<String> _letrasIntentadas = {};
+
+  /// «Falta: letras» salía aunque la letra se viera (se lee en línea pero no estaba guardada en la nube).
+  /// Si el disco figura sin letras, se buscan y se guardan en la nube una vez por sesión; el aviso se corrige solo.
+  Future<void> _sincronizarLetras() async {
+    final l = (_j['archivos'] as Map?)?['letras'] as Map?;
+    final sin = l != null && ((l['sincronizadas'] ?? 0) as num) + ((l['texto'] ?? 0) as num) == 0;
+    if (_aj == null || !sin || _todoInstr || !_letrasIntentadas.add(v.id)) return;
+    final n = await _guardarLetras();
+    if (mounted && n > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Letras sincronizadas: $n')));
+    }
   }
 
   String k0(dynamic x) => _asText(x);
