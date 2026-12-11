@@ -62,12 +62,7 @@ class _LyricsSheetState extends State<LyricsSheet> {
     });
     final i = _track.clamp(0, v.tracks.length - 1);
     final secs = _audio.nowPlaying.value?.id == v.id ? _audio.player.duration?.inSeconds : null;
-    final l = await LyricsService.get(
-      v.artist,
-      v.tracks[i],
-      album: v.single ? null : v.title,
-      seconds: secs,
-    );
+    final l = await LyricsService.forTrack(v, i, seconds: secs);
     if (!mounted || i != _track.clamp(0, v.tracks.length - 1)) return;
     setState(() {
       _lyrics = l;
