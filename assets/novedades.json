@@ -1,5 +1,14 @@
 [
  {
+  "v": "4.51",
+  "titulo": "Letras desde tu nube",
+  "agrega": [
+   "La letra de cada tema se lee primero de Letras/<tema>.lrc o .txt de la nube y se copia al móvil (sirve sin internet)",
+   "Un .lrc subido desde LRC Studio, el ZIP o los agentes se ve sincronizado con la música"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.50",
   "titulo": "Información: copiar letras y autoguardado",
   "agrega": [
