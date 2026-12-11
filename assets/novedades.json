@@ -1,5 +1,14 @@
 [
  {
+  "v": "4.52",
+  "titulo": "Sincronizar letra en la app",
+  "agrega": [
+   "En la hoja de letras, botón reloj: suena el tema y tocas AHORA al empezar cada línea",
+   "Ajuste de reacción, deshacer, y guarda Letras/<tema>.lrc en la nube y en el móvil"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.51",
   "titulo": "Letras desde tu nube",
   "agrega": [
