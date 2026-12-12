@@ -1,5 +1,14 @@
 [
  {
+  "v": "4.53",
+  "titulo": "Clasificar por idioma",
+  "agrega": [
+   "Centro de agentes → Ejecutar: botón «Clasificar idioma ahora» (con opción de solo probar)",
+   "Muestra lo último que movió el agente a Español/Inglés y lo que dejó sin mover"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.52",
   "titulo": "Sincronizar letra en la app",
   "agrega": [
