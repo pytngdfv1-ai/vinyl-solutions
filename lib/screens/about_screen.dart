@@ -62,6 +62,7 @@ class _AboutScreenState extends State<AboutScreen> {
     ('Agente de datos', 'Completa año, sello, géneros y país; usa también los datos manuales (datos_manuales_web.json).', '${_ag}reparar-datos.yml'),
     ('Verificador de pendientes', 'Recalcula cada 30 minutos qué le falta de verdad a cada disco y actualiza la lista de pendientes.', '${_ag}verificador.yml'),
     ('Clasificar idioma', 'Mueve las carpetas sueltas de la raíz (por ejemplo las de Folder Sync) a Español o Inglés. Tiene opción «solo probar».', '${_ag}clasificar-idioma.yml'),
+    ('Convertir audio pesado', 'Reduce espacio: pasa FLAC de alta resolución y WAV a FLAC normal (16 bits). Por defecto solo prueba y calcula el ahorro.', '${_ag}convertir-audio.yml'),
     ('Inspeccionar nube (solo lectura)', 'Diagnóstico: mira cómo está organizada tu nube sin tocar nada.', '${_ag}inspeccionar.yml'),
     ('Probar fuentes', 'Prueba que las fuentes de datos (MusicBrainz, iTunes, Deezer…) respondan.', '${_ag}probar.yml'),
     ('Prueba de contraportadas', 'Prueba la búsqueda de contraportadas sin escribir nada.', '${_ag}prueba-traseras.yml'),
