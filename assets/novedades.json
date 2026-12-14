@@ -1,5 +1,14 @@
 [
  {
+  "v": "4.55",
+  "titulo": "Audio MP4 y ahorro de espacio",
+  "agrega": [
+   "Reconoce y reproduce archivos .mp4 de audio, como los .m4a",
+   "Centro de agentes → Ejecutar: «Reducir espacio». Convierte FLAC de alta resolución y WAV a FLAC normal; por defecto solo prueba y muestra cuántos GB ahorrarías"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.54",
   "titulo": "Portadas en las discografías",
   "agrega": [
