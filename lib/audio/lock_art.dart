@@ -24,7 +24,7 @@ class LockArt {
       PlayMode.cassette || PlayMode.walkman => 'tape',
       PlayMode.cd => 'cd',
       PlayMode.disc => 'disc',
-      PlayMode.ipod || PlayMode.reel => null,
+      PlayMode.ipod || PlayMode.reel || PlayMode.classic => null,
       null => v.isTape ? 'tape' : 'disc',
     };
   }
