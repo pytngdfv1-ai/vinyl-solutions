@@ -1,5 +1,13 @@
 [
  {
+  "v": "4.56",
+  "titulo": "Discografías: discos incompletos",
+  "agrega": [
+   "Si solo tienes algunos temas sueltos de un disco, aparece como parcial y marca solo esos temas (datos del agente de discografías)"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.55",
   "titulo": "Audio MP4 y ahorro de espacio",
   "agrega": [
