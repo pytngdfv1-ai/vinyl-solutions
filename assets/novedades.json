@@ -1,5 +1,14 @@
 [
  {
+  "v": "4.59",
+  "titulo": "Analizador de espectro real",
+  "agrega": [
+   "Reproductor clásico: el analizador de barras junto al tiempo ahora usa el espectro real del audio (graves a agudos)",
+   "Menú ≡ → «Analizador de espectro grande»: 32 barras con picos, del tamaño de la lista"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.58",
   "titulo": "Reproductor clásico: menú de herramientas",
   "agrega": [
