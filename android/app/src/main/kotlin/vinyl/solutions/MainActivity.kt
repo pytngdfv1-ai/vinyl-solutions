@@ -10,6 +10,7 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "vinyl/levels").setStreamHandler(LevelMeter)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "vinyl/spectrum").setStreamHandler(SpectrumStream)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vinyl/levels_ctl")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

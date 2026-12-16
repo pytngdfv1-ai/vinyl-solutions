@@ -15,7 +15,15 @@ class Levels {
   static final ValueNotifier<double> level = ValueNotifier<double>(0);
   static double peak = 0;
   static bool real = false;
-  static StreamSubscription? _sub, _sess;
+  static StreamSubscription? _sub, _sess, _fft;
+  static const _evFft = EventChannel('vinyl/spectrum');
+
+  /// Espectro real (32 bandas log, 0..1), suavizado. Vacío hasta que llegan datos.
+  static final ValueNotifier<List<double>> bands = ValueNotifier<List<double>>(const []);
+  static DateTime _lastFft = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// true si llegó espectro real hace menos de 1 s.
+  static bool get liveFft => DateTime.now().difference(_lastFft).inMilliseconds < 1000;
   static DateTime _lastData = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// true si llegaron datos reales hace menos de 1 s.
@@ -37,6 +45,16 @@ class Levels {
           peak = pk;
           _lastData = DateTime.now();
         }
+      }, onError: (_) {});
+      _fft ??= _evFft.receiveBroadcastStream().listen((e) {
+        if (e is! List) return;
+        final nw = [for (final x in e) (x as num).toDouble()];
+        final old = bands.value;
+        // sube rápido, baja suave
+        bands.value = [
+          for (var i = 0; i < nw.length; i++) (old.length == nw.length && nw[i] < old[i]) ? old[i] * .72 + nw[i] * .28 : nw[i],
+        ];
+        _lastFft = DateTime.now();
       }, onError: (_) {});
       _sess ??= p.androidAudioSessionIdStream.listen((id) async {
         if (id == null) return;
