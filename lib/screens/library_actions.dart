@@ -42,7 +42,7 @@ Future<void> openStage(BuildContext context, VinylStore store, Vinyl v) {
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WalkmanScreen(vinyl: v)));
   }
   if (ViewMode.current == PlayMode.classic) {
-    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ClassicScreen(vinyl: v)));
+    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ClassicScreen(vinyl: v, store: store)));
   }
   if (ViewMode.current == PlayMode.ipod) {
     return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => IpodScreen(vinyl: v)));

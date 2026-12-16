@@ -13,7 +13,10 @@ import '../data/track_durations.dart';
 import '../models/vinyl.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/cover_art.dart';
+import '../data/vinyl_store.dart';
+import 'info_screen.dart';
 import 'play_error.dart';
+import 'stage_screen.dart' show DetailSheet;
 
 const _acc = Color(0xFF4DFFA0);
 const _lcd = Color(0xFF02060A);
@@ -27,8 +30,9 @@ String _fmt(Duration d) {
 /// Reproductor «clásico»: tres ventanas apiladas (reproductor, ecualizador de 10 bandas y lista de temas)
 /// con aspecto de metal biselado. Todo es funcional: botones, volumen, posición, shuffle, repetir y ecualizador.
 class ClassicScreen extends StatefulWidget {
-  const ClassicScreen({super.key, required this.vinyl});
+  const ClassicScreen({super.key, required this.vinyl, this.store});
   final Vinyl vinyl;
+  final VinylStore? store;
 
   @override
   State<ClassicScreen> createState() => _ClassicScreenState();
@@ -39,7 +43,8 @@ class _ClassicScreenState extends State<ClassicScreen> {
   static const _labels = ['60', '170', '310', '600', '1K', '3K', '6K', '12K', '14K', '16K'];
   final _ps = PlayerService.instance;
   Timer? _timer;
-  bool _showCover = false;
+  int _view = 0; // 0 lista · 1 portada · 2 ecualizador grande
+  bool get _showCover => _view == 1;
   bool _shuffle = false;
   bool _repeat = false;
   double _volume = 1;
@@ -137,6 +142,27 @@ class _ClassicScreenState extends State<ClassicScreen> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(milliseconds: 900), content: Text('Preset: ${names[_presetI]}')));
   }
 
+  void _menuAction(String a) {
+    final st = widget.store;
+    switch (a) {
+      case 'eq':
+        setState(() => _view = _view == 2 ? 0 : 2);
+      case 'cover':
+        setState(() => _view = _view == 1 ? 0 : 1);
+      case 'info':
+        if (st != null) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InfoScreen(vinyl: v, store: st)));
+      case 'edit':
+        if (st != null) {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: const Color(0xFF15171A),
+            builder: (_) => DetailSheet(store: st, vinyl: v),
+          );
+        }
+    }
+  }
+
   Future<void> _toggle() async {
     HapticFeedback.selectionClick();
     if (_ps.player.playing) {
@@ -152,6 +178,47 @@ class _ClassicScreenState extends State<ClassicScreen> {
     await _ps.player.seek(Duration.zero);
   }
 
+  /// Ecualizador grande (ocupa el lugar de la lista): curva de respuesta + 10 deslizadores + preamp.
+  Widget _bigEq() {
+    return Column(children: [
+      Row(children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: Eq.enabled,
+          builder: (_, on, __) => _Btn(label: 'ON', hot: on, wide: true, onTap: () async {
+            await Eq.setEnabled(!Eq.enabled.value);
+            await _applyEq();
+          }),
+        ),
+        const SizedBox(width: 6),
+        _Btn(label: 'PRESETS', onTap: _preset, wide: true),
+        const SizedBox(width: 6),
+        _Btn(
+          label: 'PLANO',
+          wide: true,
+          onTap: () async {
+            setState(() {
+              _eq = List<double>.filled(10, 0);
+              _pre = 0;
+            });
+            await _applyEq();
+          },
+        ),
+      ]),
+      const SizedBox(height: 8),
+      _Lcd(height: 54, child: CustomPaint(size: const Size(double.infinity, 54), painter: _Curve(_eq, _pre))),
+      const SizedBox(height: 8),
+      Expanded(
+        child: Row(children: [
+          SizedBox(width: 34, child: _Fader(label: 'PRE', value: _pre, onChanged: (x) => setState(() => _pre = x), onEnd: () => _applyEq())),
+          const SizedBox(width: 6),
+          for (var i = 0; i < 10; i++) Expanded(child: _Fader(label: _labels[i], value: _eq[i], onChanged: (x) => setState(() => _eq[i] = x), onEnd: () => _applyEq())),
+        ]),
+      ),
+      const SizedBox(height: 4),
+      const Text('+12 dB arriba · −12 dB abajo', style: TextStyle(color: Colors.white38, fontSize: 9)),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final n = v.tracks.length;
@@ -164,7 +231,21 @@ class _ClassicScreenState extends State<ClassicScreen> {
     final fmt = ext.length <= 4 && ext.isNotEmpty ? ext : 'AUDIO';
     return Scaffold(
       backgroundColor: const Color(0xFF0B0D12),
-      appBar: AppBar(backgroundColor: Colors.transparent, title: Text('${v.title} – ${v.artist}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15))),
+      appBar: AppBar(backgroundColor: Colors.transparent, title: Text('${v.title} – ${v.artist}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Herramientas',
+            icon: const Icon(Icons.menu),
+            onSelected: _menuAction,
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'eq', child: Text(_view == 2 ? 'Ver la lista de temas' : 'Ecualizador gráfico grande')),
+              PopupMenuItem(value: 'cover', child: Text(_view == 1 ? 'Ver la lista de temas' : 'Ver la portada')),
+              if (widget.store != null) const PopupMenuItem(value: 'info', child: Text('Información completa y letras')),
+              if (widget.store != null) const PopupMenuItem(value: 'edit', child: Text('Editar disco y herramientas')),
+            ],
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Padding(
@@ -245,7 +326,7 @@ class _ClassicScreenState extends State<ClassicScreen> {
                       await _ps.player.setLoopMode(_repeat ? LoopMode.all : LoopMode.off);
                     },
                   ),
-                  _Btn(icon: _showCover ? Icons.list : Icons.album, hot: _showCover, onTap: () => setState(() => _showCover = !_showCover)),
+                  _Btn(icon: _showCover ? Icons.list : Icons.album, hot: _showCover, onTap: () => setState(() => _view = _view == 1 ? 0 : 1)),
                 ]),
               ]),
             ),
@@ -281,9 +362,11 @@ class _ClassicScreenState extends State<ClassicScreen> {
             const SizedBox(height: 8),
             Expanded(
               child: _Win(
-                title: _showCover ? 'PORTADA' : 'LISTA · ${v.title.toUpperCase()}',
+                title: _view == 1 ? 'PORTADA' : (_view == 2 ? 'ECUALIZADOR GRÁFICO' : 'LISTA · ${v.title.toUpperCase()}'),
                 expand: true,
-                child: _showCover
+                child: _view == 2
+                    ? _bigEq()
+                    : _showCover
                     ? Center(child: AspectRatio(aspectRatio: 1, child: DecoratedBox(decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Colors.black87, blurRadius: 14, offset: Offset(0, 6))]), child: CoverArt(vinyl: v, radius: 2))))
                     : _Lcd(
                         child: n == 0
@@ -540,4 +623,25 @@ class _Spectrum extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Spectrum o) => true;
+}
+
+
+class _Curve extends CustomPainter {
+  _Curve(this.e, this.pre);
+  final List<double> e;
+  final double pre;
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawLine(Offset(0, s.height / 2), Offset(s.width, s.height / 2), Paint()..color = Colors.white12);
+    final path = Path();
+    for (var i = 0; i < e.length; i++) {
+      final x = s.width * (i + .5) / e.length;
+      final y = s.height / 2 - ((e[i] + pre * .6).clamp(-1.0, 1.0)) * (s.height / 2 - 4);
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    c.drawPath(path, Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = _acc);
+  }
+
+  @override
+  bool shouldRepaint(covariant _Curve o) => true;
 }
