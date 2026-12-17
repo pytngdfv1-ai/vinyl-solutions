@@ -14,6 +14,7 @@ import '../models/vinyl.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/cover_art.dart';
 import '../data/vinyl_store.dart';
+import 'classic_viz.dart';
 import 'info_screen.dart';
 import 'play_error.dart';
 import 'stage_screen.dart' show DetailSheet;
@@ -43,7 +44,11 @@ class _ClassicScreenState extends State<ClassicScreen> {
   static const _labels = ['60', '170', '310', '600', '1K', '3K', '6K', '12K', '14K', '16K'];
   final _ps = PlayerService.instance;
   Timer? _timer;
-  int _view = 0; // 0 lista · 1 portada · 2 ecualizador grande
+  int _view = 0; // 0 lista · 1 portada · 2 ecualizador grande · 3 analizador · 4 visualizador sobre portada
+  VizStyle _vs = VizStyle.reveal;
+  int _vcolor = 0;
+  bool _vghost = false;
+  int _vn = 44;
   bool get _showCover => _view == 1;
   bool _shuffle = false;
   bool _repeat = false;
@@ -63,6 +68,7 @@ class _ClassicScreenState extends State<ClassicScreen> {
     AppShell.hide();
     _volume = _ps.player.volume;
     _loadEq();
+    _loadViz();
     _timer = Timer.periodic(const Duration(milliseconds: 150), (_) {
       if (mounted) setState(() {});
     });
@@ -82,6 +88,120 @@ class _ClassicScreenState extends State<ClassicScreen> {
     } catch (_) {
       if (mounted) showPlayError(context, v);
     }
+  }
+
+  Future<void> _loadViz() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final si = p.getInt('cviz_style') ?? 0;
+      _vs = VizStyle.values[si.clamp(0, VizStyle.values.length - 1)];
+      _vcolor = (p.getInt('cviz_color') ?? 0).clamp(0, vizColors.length - 1);
+      _vghost = p.getBool('cviz_ghost') ?? false;
+      _vn = p.getInt('cviz_n') ?? 44;
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _saveViz() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setInt('cviz_style', _vs.index);
+      await p.setInt('cviz_color', _vcolor);
+      await p.setBool('cviz_ghost', _vghost);
+      await p.setInt('cviz_n', _vn);
+    } catch (_) {}
+  }
+
+  void _vizOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF15171A),
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, set) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              const Text('Visualizador sobre la portada', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              for (final st in VizStyle.values)
+                RadioListTile<VizStyle>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: st,
+                  groupValue: _vs,
+                  title: Text(vizNames[st]!, style: const TextStyle(fontSize: 13)),
+                  onChanged: (x) {
+                    set(() => _vs = x!);
+                    setState(() => _view = 4);
+                    _saveViz();
+                  },
+                ),
+              if (_vs == VizStyle.glassColor) ...[
+                const SizedBox(height: 4),
+                Wrap(spacing: 8, children: [
+                  for (var i = 0; i < vizColors.length; i++)
+                    GestureDetector(
+                      onTap: () {
+                        set(() => _vcolor = i);
+                        setState(() {});
+                        _saveViz();
+                      },
+                      child: Container(width: 30, height: 30, decoration: BoxDecoration(color: vizColors[i], shape: BoxShape.circle, border: Border.all(color: i == _vcolor ? Colors.white : Colors.white24, width: i == _vcolor ? 3 : 1))),
+                    ),
+                ]),
+              ],
+              if (_vs == VizStyle.reveal)
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Fondo tenue de la portada', style: TextStyle(fontSize: 13)),
+                  value: _vghost,
+                  onChanged: (x) {
+                    set(() => _vghost = x);
+                    setState(() {});
+                    _saveViz();
+                  },
+                ),
+              if (_vs == VizStyle.ascii) ...[
+                const SizedBox(height: 6),
+                const Text('Tamaño del arte de texto (si se traba, baja la calidad)', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                Wrap(spacing: 8, children: [
+                  for (final o in const [(32, 'Liviano'), (44, 'Normal'), (64, 'Detallado')])
+                    ChoiceChip(
+                      label: Text(o.$2),
+                      selected: _vn == o.$1,
+                      onSelected: (_) {
+                        set(() => _vn = o.$1);
+                        setState(() {});
+                        _saveViz();
+                      },
+                    ),
+                ]),
+              ],
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.fullscreen),
+                  label: const Text('Pantalla completa'),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _vizFull();
+                  },
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _vizFull() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ClassicVizFull(coverUrl: v.coverUrl, style: _vs, color: vizColors[_vcolor], ghost: _vghost, n: _vn, playing: _playing),
+    ));
   }
 
   Future<void> _loadEq() async {
@@ -145,6 +265,10 @@ class _ClassicScreenState extends State<ClassicScreen> {
   void _menuAction(String a) {
     final st = widget.store;
     switch (a) {
+      case 'viz':
+        setState(() => _view = _view == 4 ? 0 : 4);
+      case 'vizopt':
+        _vizOptions();
       case 'spec':
         setState(() => _view = _view == 3 ? 0 : 3);
       case 'eq':
@@ -240,6 +364,8 @@ class _ClassicScreenState extends State<ClassicScreen> {
             icon: const Icon(Icons.menu),
             onSelected: _menuAction,
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'viz', child: Text(_view == 4 ? 'Ver la lista de temas' : 'Visualizador sobre la portada')),
+              const PopupMenuItem(value: 'vizopt', child: Text('Opciones del visualizador…')),
               PopupMenuItem(value: 'spec', child: Text(_view == 3 ? 'Ver la lista de temas' : 'Analizador de espectro grande')),
               PopupMenuItem(value: 'eq', child: Text(_view == 2 ? 'Ver la lista de temas' : 'Ecualizador (perillas) grande')),
               PopupMenuItem(value: 'cover', child: Text(_view == 1 ? 'Ver la lista de temas' : 'Ver la portada')),
@@ -365,9 +491,11 @@ class _ClassicScreenState extends State<ClassicScreen> {
             const SizedBox(height: 8),
             Expanded(
               child: _Win(
-                title: _view == 1 ? 'PORTADA' : (_view == 2 ? 'ECUALIZADOR' : _view == 3 ? 'ANALIZADOR DE ESPECTRO' : 'LISTA · ${v.title.toUpperCase()}'),
+                title: _view == 1 ? 'PORTADA' : (_view == 2 ? 'ECUALIZADOR' : _view == 3 ? 'ANALIZADOR DE ESPECTRO' : _view == 4 ? 'VISUALIZADOR' : 'LISTA · ${v.title.toUpperCase()}'),
                 expand: true,
-                child: _view == 3
+                child: _view == 4
+                    ? ClassicViz(coverUrl: v.coverUrl, style: _vs, color: vizColors[_vcolor], ghost: _vghost, n: _vn, playing: _playing)
+                    : _view == 3
                     ? _BigSpectrum(playing: _playing)
                     : _view == 2
                     ? _bigEq()
