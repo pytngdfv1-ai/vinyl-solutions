@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../audio/player_service.dart';
+import '../data/gallery3d.dart';
 import '../data/cajon.dart';
 import '../data/objects3d_queue.dart';
 import '../data/library_sync.dart';
@@ -66,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _announceNew();
       GuideScreen.showFirstTime(context);
       UpdateNotice.check(context);
+      Gallery3d.startup();
       LocalSync.auto(widget.store).then((msg) {
         if (msg != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       });

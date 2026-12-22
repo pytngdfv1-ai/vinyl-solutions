@@ -1,5 +1,15 @@
 [
  {
+  "v": "4.61",
+  "titulo": "Galería 3D en el teléfono",
+  "agrega": [
+   "Ajustes → Objetos 3D → «Galería 3D»: cada álbum o tema suelto en LP, vinilo 7\" y cassette (cerrado/abierto), guardado en el teléfono y sin conexión",
+   "Se descarga solo la primera vez, en segundo plano y por Wi-Fi; al abrir la app compara con el índice del agente 3D: baja lo nuevo, actualiza lo cambiado y borra lo que ya no está",
+   "Muestra el espacio usado, sincronizar ahora y borrar descargas"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.60",
   "titulo": "Visualizador sobre la portada",
   "agrega": [
