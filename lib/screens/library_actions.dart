@@ -23,6 +23,7 @@ import 'walkman_screen.dart';
 import 'cloud_space_screen.dart';
 import '../data/objetos3d_flag.dart';
 import 'agent_objects_screen.dart';
+import 'gallery3d_screen.dart';
 import 'upload_settings_screen.dart';
 
 /// Abre la pantalla del disco (tocadisco, deck o cinta abierta, según el reproductor elegido).
@@ -148,6 +149,14 @@ Future<void> showLibrarySettings(BuildContext context, {VinylStore? store}) asyn
                     contentPadding: const EdgeInsets.only(left: 40),
                     title: const Text('Ver objetos 3D'),
                     onTap: () => Navigator.of(ctx).push(MaterialPageRoute<void>(settings: const RouteSettings(name: 'sin-zoom'), builder: (_) => AgentObjectsScreen(store: store!))),
+                  ),
+                if (on)
+                  ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.only(left: 40),
+                    title: const Text('Galería 3D (en el teléfono)'),
+                    subtitle: const Text('Álbumes y sueltos en vinilo, cassette y LP, sin conexión', style: TextStyle(fontSize: 12)),
+                    onTap: () => Navigator.of(ctx).push(MaterialPageRoute<void>(settings: const RouteSettings(name: 'sin-zoom'), builder: (_) => const Gallery3dScreen())),
                   ),
               ]),
             ),
