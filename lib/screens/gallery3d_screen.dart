@@ -1,19 +1,19 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../data/gallery3d.dart';
-import '../widgets/sprite_object.dart';
 
 String _mb(int b) => b < 1024 * 1024 ? '${(b / 1024).round()} KB' : '${(b / 1048576).toStringAsFixed(1)} MB';
 
 /// Decodifica una hoja de cuadros del disco (con un pequeño caché para no leer dos veces).
 class _Sheets {
   static final Map<String, ui.Image> _c = {};
-  static Future<ui.Image?> load(File f, {int? width}) async {
+  static Future<ui.Image?> load(File f, {int? width, bool cache = true}) async {
     final k = '${f.path}|${width ?? 0}';
-    final hit = _c.remove(k);
+    final hit = cache ? _c.remove(k) : null;
     if (hit != null) {
       _c[k] = hit;
       return hit;
@@ -21,6 +21,7 @@ class _Sheets {
     try {
       final codec = await ui.instantiateImageCodec(await f.readAsBytes(), targetWidth: width);
       final im = (await codec.getNextFrame()).image;
+      if (!cache) return im;
       _c[k] = im;
       while (_c.length > 40) {
         _c.remove(_c.keys.first)?.dispose();
@@ -251,7 +252,124 @@ class _Frame0 extends CustomPainter {
   bool shouldRepaint(covariant _Frame0 old) => old.img != img;
 }
 
-/// Un álbum o tema suelto: sus versiones (LP, 7", cassette), cerrado ↔ abierto. Todo desde el teléfono.
+/// Zoom y desplazamiento compartidos entre el visor y sus botones.
+class _ZoomCtl {
+  final ValueNotifier<double> scale = ValueNotifier(1);
+  Offset offset = Offset.zero;
+  static const max = 6.0;
+  void set(double v) {
+    scale.value = v.clamp(1.0, max);
+    if (scale.value <= 1.0) offset = Offset.zero;
+  }
+  void reset() {
+    offset = Offset.zero;
+    scale.value = 1;
+  }
+}
+
+/// Objeto girable con súper zoom: un dedo gira, dos dedos acercan y mueven, doble toque alterna el zoom.
+class _ZoomSprite extends StatefulWidget {
+  const _ZoomSprite({required this.image, required this.frames, required this.cols, required this.ctl, this.onTap});
+  final ui.Image image;
+  final int frames, cols;
+  final _ZoomCtl ctl;
+  final VoidCallback? onTap;
+
+  @override
+  State<_ZoomSprite> createState() => _ZoomSpriteState();
+}
+
+class _ZoomSpriteState extends State<_ZoomSprite> {
+  static double _turn = 0; // vuelta completa 0..1 (igual entre hoja normal y HD)
+  Timer? _auto;
+  bool _drag = false;
+  double _base = 1;
+  Offset _lastFocal = Offset.zero;
+  double _side = 300;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.ctl.scale.addListener(_r);
+    _auto = Timer.periodic(const Duration(milliseconds: 90), (_) {
+      if (!_drag && widget.ctl.scale.value <= 1.0 && mounted) setState(() => _turn = (_turn + 0.0075) % 1);
+    });
+  }
+
+  void _r() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.ctl.scale.removeListener(_r);
+    _auto?.cancel();
+    super.dispose();
+  }
+
+  void _clampOffset() {
+    final lim = (widget.ctl.scale.value - 1) * _side / 2;
+    widget.ctl.offset = Offset(widget.ctl.offset.dx.clamp(-lim, lim), widget.ctl.offset.dy.clamp(-lim, lim));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctl = widget.ctl;
+    return LayoutBuilder(builder: (_, c) {
+      _side = c.biggest.shortestSide;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onDoubleTap: () => ctl.set(ctl.scale.value > 1.2 ? 1 : 2.5),
+        onScaleStart: (d) {
+          _drag = true;
+          _base = ctl.scale.value;
+          _lastFocal = d.focalPoint;
+        },
+        onScaleUpdate: (d) {
+          if (d.pointerCount >= 2) {
+            ctl.scale.value = (_base * d.scale).clamp(1.0, _ZoomCtl.max);
+            ctl.offset += d.focalPoint - _lastFocal;
+            _clampOffset();
+            setState(() {});
+          } else {
+            setState(() => _turn = (_turn - (d.focalPoint.dx - _lastFocal.dx) / 900) % 1);
+          }
+          _lastFocal = d.focalPoint;
+        },
+        onScaleEnd: (_) {
+          _drag = false;
+          if (ctl.scale.value <= 1.02) ctl.reset();
+        },
+        child: ClipRect(child: SizedBox.expand(child: CustomPaint(painter: _ZoomPainter(widget.image, widget.frames, widget.cols, _turn, ctl.scale.value, ctl.offset)))),
+      );
+    });
+  }
+}
+
+class _ZoomPainter extends CustomPainter {
+  _ZoomPainter(this.img, this.frames, this.cols, this.turn, this.scale, this.offset);
+  final ui.Image img;
+  final int frames, cols;
+  final double turn, scale;
+  final Offset offset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rows = (frames / cols).ceil();
+    final fw = img.width / cols, fh = img.height / rows;
+    final i = (turn * frames).floor() % frames;
+    final src = Rect.fromLTWH((i % cols) * fw, (i ~/ cols) * fh, fw, fh);
+    final side = size.shortestSide * scale;
+    final dst = Rect.fromCenter(center: size.center(Offset.zero) + offset, width: side, height: side);
+    canvas.drawImageRect(img, src, dst, Paint()..filterQuality = FilterQuality.high);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ZoomPainter old) => true;
+}
+
+/// Un álbum o tema suelto: sus versiones (LP, 7", cassette), cerrado ↔ abierto, con súper zoom (HD bajo demanda).
 class Gallery3dViewer extends StatefulWidget {
   const Gallery3dViewer({super.key, required this.item});
   final GalItem item;
@@ -263,7 +381,11 @@ class Gallery3dViewer extends StatefulWidget {
 class _Gallery3dViewerState extends State<Gallery3dViewer> {
   String? _obj;
   bool _open = false;
-  ui.Image? _img;
+  ui.Image? _img; // hoja normal
+  ui.Image? _hd; // hoja HD del objeto/estado actual
+  bool _hdLoading = false;
+  String _hdMsg = '';
+  final _zc = _ZoomCtl();
   static const _names = {'lp': 'LP 12"', '7': 'Vinilo 7"', 'cassette': 'Cassette'};
 
   GalItem get it => widget.item;
@@ -272,39 +394,112 @@ class _Gallery3dViewerState extends State<Gallery3dViewer> {
   void initState() {
     super.initState();
     _obj = it.objetos.isEmpty ? null : it.objetos.first;
+    _zc.scale.addListener(_onZoom);
     _show();
+  }
+
+  @override
+  void dispose() {
+    _zc.scale.removeListener(_onZoom);
+    _hd?.dispose();
+    super.dispose();
+  }
+
+  void _onZoom() {
+    if (_zc.scale.value > 1.25 && _hd == null && !_hdLoading) _loadHd();
+    if (mounted) setState(() {});
   }
 
   Future<void> _show() async {
     final o = _obj;
     final f = o == null ? null : it.file(o, _open);
     final im = f == null ? null : await _Sheets.load(f);
+    _hd?.dispose();
+    _hd = null;
+    _hdMsg = '';
     if (mounted) setState(() => _img = im);
+    if (_zc.scale.value > 1.25) _loadHd();
+  }
+
+  Future<void> _loadHd() async {
+    final o = _obj;
+    if (o == null || _hdLoading) return;
+    if (!it.tieneHd(o)) {
+      setState(() => _hdMsg = 'Todavía no hay versión HD de este objeto (el agente 3D la genera de a poco).');
+      return;
+    }
+    final open = _open;
+    setState(() {
+      _hdLoading = true;
+      _hdMsg = 'Cargando HD…';
+    });
+    final f = it.hdFile(o, open) ?? await Gallery3d.fetchHd(it, o, open);
+    ui.Image? im;
+    if (f != null) im = await _Sheets.load(f, cache: false);
+    if (!mounted) {
+      im?.dispose();
+      return;
+    }
+    if (o == _obj && open == _open) {
+      _hd?.dispose();
+      setState(() {
+        _hd = im;
+        _hdMsg = im == null ? 'No se pudo bajar la versión HD (¿sin conexión?).' : '';
+      });
+    } else {
+      im?.dispose();
+    }
+    setState(() => _hdLoading = false);
   }
 
   String get _verbo => _obj == 'cassette' ? (_open ? 'Cerrar estuche' : 'Abrir estuche y sacar cassette') : (_open ? 'Guardar el disco' : 'Sacar el disco');
 
+  void _toggle() {
+    setState(() => _open = !_open);
+    _show();
+  }
+
   @override
   Widget build(BuildContext context) {
     final objs = it.objetos;
+    final img = _hd ?? _img;
+    final frames = _hd != null ? it.hdCuadros : it.cuadros;
+    final cols = _hd != null ? it.hdColumnas : it.columnas;
     return Scaffold(
       appBar: AppBar(title: Text(it.album, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: Column(children: [
         Padding(padding: const EdgeInsets.only(top: 4), child: Text(it.artista, style: const TextStyle(color: Colors.white60))),
         Expanded(
-          child: Center(
-            child: _img == null
-                ? const Text('Este objeto aún no se descargó.')
-                : SpriteObject(
-                    image: _img!,
-                    frames: it.cuadros,
-                    cols: it.columnas,
-                    onTap: () {
-                      setState(() => _open = !_open);
-                      _show();
-                    },
-                  ),
-          ),
+          child: Stack(children: [
+            Positioned.fill(
+              child: img == null
+                  ? const Center(child: Text('Este objeto aún no se descargó.'))
+                  : _ZoomSprite(image: img, frames: frames, cols: cols, ctl: _zc, onTap: _zc.scale.value > 1.05 ? null : _toggle),
+            ),
+            Positioned(
+              right: 8,
+              top: 8,
+              child: Column(children: [
+                IconButton.filledTonal(icon: const Icon(Icons.add), tooltip: 'Acercar', onPressed: () => _zc.set(_zc.scale.value * 1.6)),
+                const SizedBox(height: 6),
+                IconButton.filledTonal(icon: const Icon(Icons.remove), tooltip: 'Alejar', onPressed: () => _zc.set(_zc.scale.value / 1.6)),
+                const SizedBox(height: 6),
+                IconButton.filledTonal(icon: const Icon(Icons.fit_screen), tooltip: 'Ver completo', onPressed: _zc.reset),
+              ]),
+            ),
+            if (_zc.scale.value > 1.05)
+              Positioned(
+                left: 12,
+                top: 12,
+                child: Chip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: _hdLoading ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.hd, size: 18),
+                  label: Text('x${_zc.scale.value.toStringAsFixed(1)}${_hd != null ? ' · HD' : ''}'),
+                ),
+              ),
+            if (_hdMsg.isNotEmpty && _zc.scale.value > 1.05)
+              Positioned(left: 12, right: 64, bottom: 8, child: Text(_hdMsg, style: const TextStyle(color: Colors.white70, fontSize: 12))),
+          ]),
         ),
         if (objs.length > 1)
           Padding(
@@ -327,17 +522,13 @@ class _Gallery3dViewerState extends State<Gallery3dViewer> {
           child: FilledButton.icon(
             icon: Icon(_open ? Icons.inventory_2_outlined : Icons.unarchive_outlined),
             label: Text(_verbo),
-            onPressed: _obj == null
-                ? null
-                : () {
-                    setState(() => _open = !_open);
-                    _show();
-                  },
+            onPressed: _obj == null ? null : _toggle,
           ),
         ),
+        const Padding(padding: EdgeInsets.only(bottom: 2), child: Text('Pellizca para acercar · doble toque = zoom', style: TextStyle(color: Colors.white38, fontSize: 11))),
         if (it.traseraGenerada)
-          const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Contraportada generada con la lista de temas', style: TextStyle(color: Colors.white54, fontSize: 12))),
-        const SizedBox(height: 8),
+          const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Contraportada generada con la lista de temas', style: TextStyle(color: Colors.white54, fontSize: 12))),
+        const SizedBox(height: 6),
       ]),
     );
   }

@@ -31,6 +31,19 @@ class GalItem {
     return [for (final k in const ['lp', '7', 'cassette']) if (o.containsKey(k)) k];
   }
 
+  /// Hoja HD (súper zoom): se baja solo cuando se pide.
+  Map<String, dynamic>? get hd => j['hd'] is Map ? (j['hd'] as Map).cast<String, dynamic>() : null;
+  int get hdCuadros => (hd?['cuadros'] as num?)?.toInt() ?? 12;
+  int get hdColumnas => (hd?['columnas'] as num?)?.toInt() ?? 4;
+  String? hdName(String obj, bool abierto) => (((hd?['objetos'] as Map?)?[obj] as Map?)?[abierto ? 'abierto' : 'cerrado']) as String?;
+  bool tieneHd(String obj) => hdName(obj, false) != null;
+  File? hdFile(String obj, bool abierto) {
+    final n = hdName(obj, abierto);
+    if (n == null) return null;
+    final f = File('${dir.path}/$n');
+    return f.existsSync() ? f : null;
+  }
+
   File? file(String obj, bool abierto) {
     final n = (((j['objetos'] as Map?)?[obj] as Map?)?[abierto ? 'abierto' : 'cerrado']) as String?;
     if (n == null) return null;
@@ -144,6 +157,38 @@ class Gallery3d {
     }
   }
 
+  static final Map<String, Future<void>> _hdBusy = {};
+  static ({KoofrSettings acc, List<String> base, Map<String, dynamic> index})? _rem;
+
+  /// Baja la hoja HD de un objeto (si aún no está) y devuelve el archivo; null si no existe o no hay conexión.
+  static Future<File?> fetchHd(GalItem it, String obj, bool abierto) async {
+    final name = it.hdName(obj, abierto);
+    if (name == null) return null;
+    final dest = File('${it.dir.path}/$name');
+    if (await dest.exists()) return dest;
+    final key = dest.path;
+    try {
+      await (_hdBusy[key] ??= () async {
+        _rem ??= await _remote();
+        final rem = _rem;
+        if (rem == null) throw Exception('sin índice');
+        final u = Uri.parse(rem.acc.baseUrl);
+        final url = u.replace(pathSegments: [...rem.base, ...it.id.split('/').where((s) => s.isNotEmpty), name]);
+        final bytes = await fetchBytes(KoofrSettings.tag(url.toString(), rem.acc.id));
+        await it.dir.create(recursive: true);
+        final tmp = File('${dest.path}.part');
+        await tmp.writeAsBytes(bytes, flush: true);
+        await tmp.rename(dest.path);
+        version.value++;
+      }());
+    } catch (_) {
+      _rem = null;
+    } finally {
+      _hdBusy.remove(key);
+    }
+    return await dest.exists() ? dest : null;
+  }
+
   /// Al iniciar la app (si el interruptor de Objetos 3D y la descarga automática están activos).
   static Future<void> startup() async {
     await loadPrefs();
@@ -208,6 +253,19 @@ class Gallery3d {
         final l = local[e.key] as Map<String, dynamic>?;
         if (l == null || l['huella'] != e.value['huella'] || l['completo'] != true) todo.add(e.key);
       }
+      var hdCambio = false;
+      for (final e in remoteItems.entries) {
+        final l = local[e.key] as Map<String, dynamic>?;
+        if (l != null && l['completo'] == true && l['huella'] == e.value['huella'] && jsonEncode(l['hd']) != jsonEncode(e.value['hd'])) {
+          l['hd'] = e.value['hd'];
+          hdCambio = true;
+        }
+      }
+      if (hdCambio) {
+        idx['items'] = local;
+        await _saveIndex(idx);
+        version.value++;
+      }
       var done = 0, fallos = 0;
       for (final id in todo) {
         done++;
@@ -216,6 +274,7 @@ class Gallery3d {
         final dir = Directory('${r.path}/${_slug(id)}');
         await dir.create(recursive: true);
         final names = _files(it);
+        final cambio = local[id] != null && local[id]['huella'] != it['huella'];
         var ok = true;
         for (final n in names) {
           final dest = File('${dir.path}/$n');
@@ -236,7 +295,11 @@ class Gallery3d {
           // borrar archivos viejos de ese álbum que ya no están en el índice
           try {
             await for (final f in dir.list()) {
-              if (f is File && !names.contains(f.uri.pathSegments.last)) await f.delete();
+              if (f is! File) continue;
+              final n = f.uri.pathSegments.last;
+              if (names.contains(n)) continue;
+              if (n.contains('-hd.') && !cambio) continue;    // las hojas HD ya bajadas se conservan
+              await f.delete();
             }
           } catch (_) {}
           local[id] = {...it, 'completo': true};
