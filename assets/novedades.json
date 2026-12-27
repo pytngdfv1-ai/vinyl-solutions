@@ -1,5 +1,15 @@
 [
  {
+  "v": "4.62",
+  "titulo": "Súper zoom en la Galería 3D",
+  "agrega": [
+   "Galería 3D: pellizca para acercar (hasta x6), mueve con dos dedos, doble toque alterna el zoom y botones + / − / ver completo; un dedo sigue girando el objeto",
+   "Al acercar baja la versión HD de ese objeto (una sola vez, queda en el teléfono); si aún no existe avisa y usa la normal",
+   "El agente 3D rehace los objetos con interior real: funda de LP hueca con el disco adentro (surcos en relieve, borde y etiqueta), cassette con ventana, ruedas, cinta y tornillos, estuche con lomo y soportes; genera la hoja HD (1024 px) de a 25 álbumes por corrida"
+  ],
+  "quita": []
+ },
+ {
   "v": "4.61",
   "titulo": "Galería 3D en el teléfono",
   "agrega": [
